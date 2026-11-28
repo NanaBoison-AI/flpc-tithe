@@ -4,8 +4,8 @@ import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { auth } from "@/lib/firebase/client";
 
 export type Role = "admin" | "recorder";
-interface Ctx { user: User | null; role: Role | null; loading: boolean; logout: () => Promise<void>; refreshRole: () => Promise<void> }
-const AuthCtx = createContext<Ctx>({ user: null, role: null, loading: true, logout: async () => {}, refreshRole: async () => {} });
+interface Ctx { user: User | null; role: Role | null; roleError: string | null; loading: boolean; logout: () => Promise<void>; refreshRole: () => Promise<void> }
+const AuthCtx = createContext<Ctx>({ user: null, role: null, roleError: null, loading: true, logout: async () => {}, refreshRole: async () => {} });
 export const useAuth = () => useContext(AuthCtx);
 
 const IDLE_MS = Number(process.env.NEXT_PUBLIC_IDLE_TIMEOUT_MINUTES ?? 30) * 60_000;
@@ -14,17 +14,23 @@ const EVENTS = ["mousedown", "keydown", "touchstart", "scroll", "visibilitychang
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<Role | null>(null);
+  const [roleError, setRoleError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const last = useRef(Date.now());
 
   // The role lives in Firestore (users/{uid}) and is read by the server, never trusted from the browser.
   const fetchRole = useCallback(async (u: User | null) => {
+    setRoleError(null);
     if (!u) { setRole(null); return; }
     try {
       const r = await apiFetch("/api/me");
-      const j = r.ok ? await r.json() : null;
-      setRole(j?.role === "admin" || j?.role === "recorder" ? j.role : null);
-    } catch { setRole(null); }
+      const j = await r.json().catch(() => null);
+      if (r.ok && (j?.role === "admin" || j?.role === "recorder")) { setRole(j.role); return; }
+      setRole(null);
+      if (r.status === 403) setRoleError(null); // genuinely no role assigned
+      else if (r.status === 401) setRoleError("The server did not accept your sign-in (401). The server's Firebase credentials are probably for a different project than this login.");
+      else setRoleError(`Server error (${r.status}${j?.detail ? `, code: ${j.detail}` : ""}). Check the server's Firebase environment variables and logs.`);
+    } catch { setRole(null); setRoleError("Could not reach the server. Check your connection and try again."); }
   }, []);
   const refreshRole = useCallback(async () => { setLoading(true); await fetchRole(auth.currentUser); setLoading(false); }, [fetchRole]);
 
@@ -46,7 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => { EVENTS.forEach((e) => window.removeEventListener(e, bump)); clearInterval(timer); };
   }, [user]);
 
-  return <AuthCtx.Provider value={{ user, role, loading, logout, refreshRole }}>{children}</AuthCtx.Provider>;
+  return <AuthCtx.Provider value={{ user, role, roleError, loading, logout, refreshRole }}>{children}</AuthCtx.Provider>;
 }
 
 /** fetch wrapper that attaches the Firebase ID token. */

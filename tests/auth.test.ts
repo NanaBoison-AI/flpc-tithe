@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 vi.mock("server-only", () => ({}));
 const verify = vi.fn();
+const adminAuthFn = vi.fn(() => ({ verifyIdToken: verify }));
 const userDoc = vi.fn();
 vi.mock("@/lib/firebase/admin", () => ({
-  adminAuth: () => ({ verifyIdToken: verify }),
+  adminAuth: () => adminAuthFn(),
   adminDb: () => ({ collection: (c: string) => ({ doc: (id: string) => ({ get: async () => userDoc(c, id) }) }) }),
 }));
 import { requireRole, HttpError, _resetRoleCache } from "@/lib/auth/server";
@@ -23,6 +24,11 @@ describe("requireRole (role from users/{uid})", () => {
     verify.mockResolvedValue({ uid: "u1", email: "a@b.c" }); userDoc.mockResolvedValue(roleDoc("admin"));
     await expect(requireRole(req("t"), ["admin"])).resolves.toEqual({ uid: "u1", email: "a@b.c", role: "admin" });
     expect(userDoc).toHaveBeenCalledWith("users", "u1");
+  });
+  it("a server credential/init failure is a 500, not a misleading 401", async () => {
+    adminAuthFn.mockImplementationOnce(() => { throw new Error("Failed to parse private key"); });
+    const e = await requireRole(req("t")).catch((x) => x);
+    expect(e).toBeInstanceOf(Error); expect(e).not.toBeInstanceOf(HttpError);
   });
   it("ignores any role claim in the token", async () => { verify.mockResolvedValue({ uid: "u", role: "admin" }); userDoc.mockResolvedValue(roleDoc()); await expect(requireRole(req("t"))).rejects.toMatchObject({ status: 403 }); });
   it("checks token revocation", async () => { verify.mockResolvedValue({ uid: "u" }); userDoc.mockResolvedValue(roleDoc("admin")); await requireRole(req("t")); expect(verify).toHaveBeenCalledWith("t", true); });

@@ -31,8 +31,9 @@ export async function requireRole(req: Request, allowed: Role[] = ["admin", "rec
   const h = req.headers.get("authorization") ?? "";
   const token = h.startsWith("Bearer ") ? h.slice(7) : "";
   if (!token) throw new HttpError(401, "Missing token");
+  const auth = adminAuth(); // a bad/missing server credential throws here and surfaces as a 500, not a misleading 401
   let decoded;
-  try { decoded = await adminAuth().verifyIdToken(token, true); }
+  try { decoded = await auth.verifyIdToken(token, true); }
   catch { throw new HttpError(401, "Invalid or expired token"); }
   const role = await roleFor(decoded.uid);
   if (!role) throw new HttpError(403, "No role assigned");
@@ -56,8 +57,9 @@ export function route<T = unknown>(allowed: Role[], handler: (req: Request, staf
     } catch (e: any) {
       if (e instanceof HttpError) return NextResponse.json({ error: e.message }, { status: e.status, headers: { "Cache-Control": "no-store" } });
       if (e?.name === "ZodError") return NextResponse.json({ error: "Invalid input", issues: e.issues?.map((i: any) => ({ path: i.path, message: i.message })) }, { status: 400 });
-      console.error("route error:", e?.code ?? e?.name ?? "unknown");
-      return NextResponse.json({ error: "Server error" }, { status: 500 });
+      const detail = String(e?.code ?? e?.name ?? "unknown").slice(0, 60); // an error code only: no messages, no data
+      console.error("route error:", detail);
+      return NextResponse.json({ error: "Server error", detail }, { status: 500, headers: { "Cache-Control": "no-store" } });
     }
   };
 }
