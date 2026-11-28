@@ -92,7 +92,7 @@ export default function RecordPage() {
     <div className="space-y-4">
       <h1 className="text-xl font-bold">Record tithe</h1>
       <div className="card space-y-3">
-        <div><label className="label">Member</label><MemberPicker value={member} onChange={setMember} /></div>
+        <div><label className="label">Member</label><MemberPicker value={member} onChange={setMember} allowCreate /></div>
         <div className="grid grid-cols-2 gap-3">
           <div><label className="label" htmlFor="amt">Amount ({currency})</label><input id="amt" className="input" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
           <div><label className="label" htmlFor="dt">Payment date</label><input id="dt" className="input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} /></div>

@@ -5,7 +5,7 @@ Open the app, enter your email and password, and tap **Sign in**. Forgot your pa
 
 ## Recording tithes (everyone)
 1. Tap **Record**.
-2. **Member:** type a name, phone number or member number and tap the right person.
+2. **Member:** type a name, phone number or member number and tap the right person. If they are not in the list, tap **＋ Add “…” as a new member**, fill in the name and phone (member number is optional), and tap **Add & select**. They are saved as a member and selected for this tithe. Duplicate phone numbers or member numbers are rejected.
 3. **Amount** (in cedis), **Payment date** (today by default; change it for back-dated entries; future dates aren't allowed), **Method** and optionally a **Reference** or **Note**.
 4. Tap **Save & send acknowledgement**. The member gets an SMS, and the entry appears under *Today's entries* with an SMS badge.
    - Tick **Don't send SMS acknowledgement** to save without messaging the member.
@@ -25,7 +25,7 @@ The total for the day (count and amount) is shown above the list.
 - **Not paid:** the **Not paid** page lists active members with no payment in a chosen month and can export it.
 
 ## Members
-Everyone can search members. Administrators can add, edit and deactivate them, and import a list from a CSV file (columns: `name`, `phone`, optional `member number`). The import shows a preview first, flags problems row by row, and lets you download an error report. Duplicate phone numbers and member numbers are rejected.
+Everyone can search members and add a new one from the Record screen. Only administrators can edit and deactivate members, and import a list from a CSV file (columns: `name`, `phone`, optional `member number`). The import shows a preview first, flags problems row by row, and lets you download an error report. Duplicate phone numbers and member numbers are rejected.
 
 ## Administrators only
 **Correcting a mistake:** on *Records*, tap **Edit** to fix the amount, date, method, reference or note, or **Void** (a reason is required) and record a new entry. Nothing is ever deleted, and every change is in the **Audit log**.

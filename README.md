@@ -37,7 +37,7 @@ The change applies within about a minute (the server caches roles briefly). A si
 | `users/{uid}.role` | Can do |
 |---|---|
 | `admin` | everything |
-| `recorder` | record tithes, search members, view and export records |
+| `recorder` | record tithes, search members, **add a new member from the Record screen**, view and export records |
 
 Anything else (missing document, misspelt role) means no access. Every API route checks the Firebase ID token **and** reads the role from this collection on the server, so a browser can't grant itself a role. Firestore rules block all client writes, including to `users`.
 
