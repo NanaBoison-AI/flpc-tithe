@@ -53,7 +53,7 @@ Copy `.env.example` to `.env.local` and fill it in.
 | `NEXT_PUBLIC_USE_EMULATORS` | `true` to point the browser at the local Auth emulator |
 | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | Admin SDK credentials (**server only**), used by the server on Vercel |
 | `MNOTIFY_API_KEY` | mNotify API key (**server only**) |
-| `MNOTIFY_SENDER_ID` | Registered sender ID, max 11 characters (fallback; can also be set in Settings) |
+| `MNOTIFY_SENDER_ID` | Registered sender ID, max 11 characters. **Only set here**; it cannot be edited in the app |
 | `MNOTIFY_BASE_URL` | Defaults to `https://api.mnotify.com/api` |
 | `SMS_LOW_BALANCE_THRESHOLD` | Dashboard warns below this many SMS credits (default 50) |
 | `NEXT_PUBLIC_IDLE_TIMEOUT_MINUTES` | Auto sign-out after inactivity (default 30) |
@@ -63,7 +63,7 @@ Copy `.env.example` to `.env.local` and fill it in.
 1. Sign in to your mNotify account (the developer docs are at <https://developer.mnotify.com>, which redirects to <https://developer.bms.africa>).
 2. Create/copy your **API key** at <https://app.bms.africa/settings/developer> and put it in `MNOTIFY_API_KEY`.
 3. **Register a sender ID** (max 11 characters, e.g. your church's short name) in your mNotify account and wait for it to be approved. Unapproved sender IDs will cause sends to fail.
-4. Set it in `MNOTIFY_SENDER_ID` or in the app under **Settings**.
+4. Set it in the `MNOTIFY_SENDER_ID` environment variable (Vercel → Settings → Environment Variables) and redeploy. The app's Settings page shows it read-only.
 5. Buy SMS credits. The dashboard shows your balance and warns when it's low.
 
 The integration (`src/lib/sms/mnotify.ts`) uses `POST /sms/quick` and `GET /balance/sms`, checked against the official OpenAPI spec. A send counts as successful only when the response is `status: "success"` with `code: "2000"`. The provider sits behind a small interface (`src/lib/sms/provider.ts`) so it can be swapped later.

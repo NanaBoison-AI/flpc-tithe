@@ -40,4 +40,4 @@ A tithe uses the template for the month of its **payment date**, falling back to
 
 **SMS logs:** see every message sent, filter by date, status or member, and use **Retry all failed**. The dashboard shows your **SMS balance** and warns when it's low; top up your mNotify account when you see it.
 
-**Settings:** church name (used in messages), sender ID and timezone.
+**Settings:** church name (used in messages) and timezone. The SMS sender ID is shown but can only be changed by whoever manages the server.

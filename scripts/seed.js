@@ -36,7 +36,7 @@ const METHODS = ["cash", "mobile_money", "bank", "cheque", "other"];
 (async () => {
   const now = new Date();
   await db.collection("settings").doc("app").set({
-    churchName: "Sample Church", senderId: process.env.MNOTIFY_SENDER_ID || "", defaultCurrency: "GHS", timezone: "Africa/Accra",
+    churchName: "Sample Church", defaultCurrency: "GHS", timezone: "Africa/Accra",
     defaultTemplate: "Dear {firstName}, we acknowledge your tithe of {currency} {amount} received on {date}. Total for {month}: {currency} {total_this_month}. God bless you. - {churchName}",
   }, { merge: true });
   await db.collection("smsTemplates").doc(ymd(today).slice(0, 7)).set({ body: "Thank you {firstName}! Your {month} tithe of {currency} {amount} is received. Total so far: {currency} {total_this_month}. {churchName}", updatedBy: "seed", updatedAt: now });

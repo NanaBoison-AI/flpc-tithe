@@ -98,6 +98,13 @@ describe("record-tithe flow (mocked SMS provider)", () => {
     expect(res[0].error).toMatch(/future/); expect(res[1].error).toMatch(/inactive/);
   });
 
+  it("takes the sender ID only from the environment, never from the database", async () => {
+    fake.store("settings").set("app", { senderId: "FROM_DB", churchName: "FLPC" }); invalidateSettings();
+    const [r] = await createTithes(staff, [entry()]);
+    await sendAckForTithe(r.id!);
+    expect(calls[0].senderId).toBe("FLPC");
+  });
+
   it("fails cleanly (record kept) if sender ID is not configured", async () => {
     delete process.env.MNOTIFY_SENDER_ID; invalidateSettings();
     const [r] = await createTithes(staff, [entry()]);
