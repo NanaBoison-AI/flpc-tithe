@@ -5,7 +5,7 @@ import { useToast } from "@/components/Toast";
 import { MemberPicker, type PickedMember } from "@/components/MemberPicker";
 import { downloadExport } from "@/lib/download";
 import { sendSmsFor } from "@/lib/sendSms";
-import { CAN_VOID } from "@/lib/auth/roles";
+import { CAN_VOID, CAN_EDIT_RECORD } from "@/lib/auth/roles";
 import { formatMoney } from "@/lib/money";
 import { presetRange, todayInTz } from "@/lib/time";
 import { METHOD_LABEL, PAYMENT_METHODS } from "@/lib/tithes/schema";
@@ -68,6 +68,7 @@ export default function RecordsPage() {
 
   const isAdmin = role === "admin";
   const canVoid = !!role && CAN_VOID.includes(role);
+  const canEditRecord = !!role && CAN_EDIT_RECORD.includes(role);
   const today = todayInTz(tz);
   return (
     <div className="space-y-4">
@@ -134,7 +135,7 @@ export default function RecordsPage() {
                 <p className={`font-semibold ${r.status === "voided" ? "text-slate-500 line-through" : ""}`}>{formatMoney(r.amount, r.currency)}</p>
                 {r.status === "active" && r.smsStatus === "skipped" && <button className="btn-secondary" onClick={() => sendSms(r)}>Send SMS</button>}
                 {r.status === "active" && (r.smsStatus === "failed" || r.smsStatus === "pending") && <button className="btn-secondary" onClick={() => sendSms(r)}>Retry SMS</button>}
-                {isAdmin && r.status === "active" && <button className="btn-secondary" onClick={() => openEdit(r)}>Edit</button>}
+                {canEditRecord && r.status === "active" && <button className="btn-secondary" onClick={() => openEdit(r)}>Edit</button>}
                 {canVoid && r.status === "active" && <button className="btn-secondary" onClick={() => voidRow(r)}>Void</button>}
               </li>))}
           </ul>

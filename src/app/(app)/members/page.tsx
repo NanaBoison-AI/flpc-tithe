@@ -79,7 +79,7 @@ export default function MembersPage() {
                 <p className="text-sm text-slate-600">{m.phone}{m.memberNumber ? ` · #${m.memberNumber}` : ""}</p>
               </div>
               {canEdit && <button className="btn-secondary" onClick={() => open(m)}>Edit</button>}
-              {isAdmin && <button className="btn-secondary" onClick={() => toggle(m)}>{m.status === "active" ? "Deactivate" : "Reactivate"}</button>}
+              {canEdit && <button className="btn-secondary" onClick={() => toggle(m)}>{m.status === "active" ? "Deactivate" : "Reactivate"}</button>}
             </li>
           ))}
         </ul>

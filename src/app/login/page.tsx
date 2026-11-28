@@ -31,7 +31,7 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-4">
-      <h1 className="text-2xl font-bold">Tithe Manager</h1>
+      <h1 className="text-2xl font-bold">FLPC Tithe Manager</h1>
       <form onSubmit={submit} className="card space-y-4">
         <div><label className="label" htmlFor="email">Email</label>
           <input id="email" className="input" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>

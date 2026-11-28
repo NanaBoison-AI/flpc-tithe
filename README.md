@@ -1,10 +1,10 @@
-# Church Tithe Management System
+# FLPC Tithe Manager
 
 A mobile-friendly web app for recording church tithes, sending SMS acknowledgements through mNotify, and exporting records.
 
 - **Stack:** Next.js 15 (App Router) · TypeScript · Tailwind · Firebase Auth + Firestore · mNotify SMS · zod · exceljs · pdfkit
 - **Access:** staff only. There is no public sign-up. Accounts are created by hand in the Firebase console.
-- **Roles** (stored in a Firestore `users` collection, one document per user): `admin` (everything), `recorder` (record tithes, search members, view and export records) and `finance` (like recorder, but can also edit members and void records; no Not-paid report, SMS logs, Audit log or Settings).
+- **Roles** (stored in a Firestore `users` collection, one document per user): `admin` (everything), `recorder` (record tithes, search members, view and export records) and `finance` (like recorder, but can also edit/deactivate members and edit/void records; no Not-paid report, SMS logs, Audit log or Settings).
 
 Staff guide: [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 
@@ -38,9 +38,9 @@ The change applies within about a minute (the server caches roles briefly). A si
 |---|---|
 | `admin` | everything |
 | `recorder` | record tithes, search members, add a new member from the Record screen, view and export records, the Not-paid report |
-| `finance` | everything a recorder can do **except** the Not-paid report, **plus** edit a member's details and void a record. No access to SMS logs, SMS templates, Audit log or Settings |
+| `finance` | everything a recorder can do **except** the Not-paid report, **plus** edit members (including deactivate/reactivate), edit records and void records. No access to SMS logs, SMS templates, Audit log or Settings |
 
-Finance details: they can edit a member's name, phone and member number, but only an admin can deactivate/reactivate a member, import members, or edit a record's amount/date. Every one of these limits is enforced on the server, not just hidden in the menu.
+Finance cannot import members, and has no access to the admin pages. Every one of these limits is enforced on the server, not just hidden in the menu.
 
 Anything else (missing document, misspelt role) means no access. Every API route checks the Firebase ID token **and** reads the role from this collection on the server, so a browser can't grant itself a role. Firestore rules block all client writes, including to `users`.
 

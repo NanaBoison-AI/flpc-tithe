@@ -8,7 +8,7 @@ vi.mock("@/lib/firebase/admin", () => ({
   adminAuth: () => ({ verifyIdToken: async (t: string) => ({ uid: t, email: `${t}@church.org` }) }), // the token IS the uid in tests
 }));
 
-import { STAFF, CAN_VOID, CAN_EDIT_MEMBER, CAN_VIEW_UNPAID, memberPatchAllowed, isRole } from "@/lib/auth/roles";
+import { STAFF, CAN_VOID, CAN_EDIT_MEMBER, CAN_EDIT_RECORD, CAN_VIEW_UNPAID, isRole } from "@/lib/auth/roles";
 import { _resetRoleCache } from "@/lib/auth/server";
 import { invalidateSettings } from "@/lib/settings";
 import { PATCH as patchMember } from "@/app/api/members/[id]/route";
@@ -32,12 +32,7 @@ describe("permission sets", () => {
     expect(CAN_EDIT_MEMBER).toEqual(expect.arrayContaining(["admin", "finance"])); expect(CAN_EDIT_MEMBER).not.toContain("recorder");
     expect(CAN_VIEW_UNPAID).not.toContain("finance"); expect(STAFF).toContain("finance");
   });
-  it("only admin may change a member's status", () => {
-    expect(memberPatchAllowed("admin", { status: "inactive" })).toBe(true);
-    expect(memberPatchAllowed("finance", { status: "inactive" })).toBe(false);
-    expect(memberPatchAllowed("finance", { status: "active" })).toBe(false);
-    expect(memberPatchAllowed("finance", { })).toBe(true);
-  });
+  it("finance can edit records; recorder cannot", () => { expect(CAN_EDIT_RECORD).toEqual(expect.arrayContaining(["admin", "finance"])); expect(CAN_EDIT_RECORD).not.toContain("recorder"); });
   it("isRole", () => { expect(isRole("finance")).toBe(true); expect(isRole("root")).toBe(false); });
 });
 
@@ -57,11 +52,11 @@ describe("finance role, enforced on the server", () => {
     const r = await call(patchMember, "finance", { method: "PATCH", body: { fullName: "Ama K. Mensah", phone: "0200000001" } });
     expect(r.status).toBe(200); expect(fake.store("members").get("m1")).toMatchObject({ fullName: "Ama K. Mensah", phone: "233200000001" });
   });
-  it("cannot deactivate or reactivate a member", async () => {
-    const r = await call(patchMember, "finance", { method: "PATCH", body: { status: "inactive" } });
-    expect(r.status).toBe(403); expect(fake.store("members").get("m1")!.status).toBe("active");
+  it("can deactivate and reactivate a member", async () => {
+    expect((await call(patchMember, "finance", { method: "PATCH", body: { status: "inactive" } })).status).toBe(200); expect(fake.store("members").get("m1")!.status).toBe("inactive");
+    expect((await call(patchMember, "finance", { method: "PATCH", body: { status: "active" } })).status).toBe(200); expect(fake.store("members").get("m1")!.status).toBe("active");
   });
-  it("admin still can deactivate", async () => { expect((await call(patchMember, "admin", { method: "PATCH", body: { status: "inactive" } })).status).toBe(200); expect(fake.store("members").get("m1")!.status).toBe("inactive"); });
+  it("recorder cannot deactivate a member", async () => { expect((await call(patchMember, "recorder", { method: "PATCH", body: { status: "inactive" } })).status).toBe(403); expect(fake.store("members").get("m1")!.status).toBe("active"); });
   it("recorder cannot edit a member", async () => { expect((await call(patchMember, "recorder", { method: "PATCH", body: { fullName: "X Y" } })).status).toBe(403); });
 
   it("can void a record (reason required), and it is audited", async () => {
@@ -71,7 +66,17 @@ describe("finance role, enforced on the server", () => {
     expect([...fake.store("auditLogs").values()].some((a) => a.action === "void")).toBe(true);
   });
   it("recorder cannot void", async () => { expect((await call(voidTithe, "recorder", { method: "POST", id: "t1", body: { reason: "x y z" } })).status).toBe(403); expect(fake.store("tithes").get("t1")!.status).toBe("active"); });
-  it("cannot edit a record's amount (admin only)", async () => { expect((await call(editTithe, "finance", { method: "PATCH", id: "t1", body: { amount: "5" } })).status).toBe(403); });
+  it("can edit a record, and the change is audited with before/after", async () => {
+    const r = await call(editTithe, "finance", { method: "PATCH", id: "t1", body: { amount: "25.50", note: "Corrected" } });
+    expect(r.status).toBe(200); expect(fake.store("tithes").get("t1")).toMatchObject({ amount: 2550, note: "Corrected", updatedBy: { uid: "finance" } });
+    const a = [...fake.store("auditLogs").values()].find((x) => x.action === "edit");
+    expect(a?.details.changes.amount).toEqual({ from: 1000, to: 2550 });
+  });
+  it("cannot edit a voided record", async () => {
+    await call(voidTithe, "finance", { method: "POST", id: "t1", body: { reason: "Duplicate entry" } });
+    expect((await call(editTithe, "finance", { method: "PATCH", id: "t1", body: { amount: "5" } })).status).toBe(409);
+  });
+  it("recorder cannot edit a record", async () => { expect((await call(editTithe, "recorder", { method: "PATCH", id: "t1", body: { amount: "5" } })).status).toBe(403); });
   it("cannot import members (admin only)", async () => { expect((await call(importMembers, "finance", { method: "POST", body: { csv: "name,phone\nA B,0241230000" } })).status).toBe(403); });
 
   it("is blocked from Not paid, SMS logs, Audit log, Settings, templates and SMS balance", async () => {
