@@ -7,8 +7,8 @@ Open the app, enter your email and password, and tap **Sign in**. Forgot your pa
 1. Tap **Record**.
 2. **Member:** type a name, phone number or member number and tap the right person. If they are not in the list, tap **＋ Add “…” as a new member**, fill in the name and phone (member number is optional), and tap **Add & select**. They are saved as a member and selected for this tithe. Duplicate phone numbers or member numbers are rejected.
 3. **Amount** (in cedis), **Payment date** (today by default; change it for back-dated entries; future dates aren't allowed), **Method** and optionally a **Reference** or **Note**.
-4. Tap **Save & send acknowledgement**. The member gets an SMS, and the entry appears under *Today's entries* with an SMS badge.
-   - Tick **Don't send SMS acknowledgement** to save without messaging the member.
+4. Tap **Save & send SMS**. The member gets an SMS, and the entry appears under *Today's entries* with an SMS badge.
+   - Tick **Don't send SMS (you can send it later)** to save without messaging the member. Later, tap **Send SMS** next to that entry (on the Record screen for today's entries, or on **Records** for any date). The message uses the month's template for the payment date, and the member's monthly total at the time you send.
    - A yellow warning means this member already has the same amount on the same date. You can still save it if it's genuine.
 
 **Many entries at once:** fill in each person and tap **Add to batch**. When you're done, tap **Submit all**. Every entry is saved; if one fails, the others still go through and the failed one stays in the list so you can fix it.

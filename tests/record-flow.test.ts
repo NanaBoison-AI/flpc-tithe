@@ -92,6 +92,22 @@ describe("record-tithe flow (mocked SMS provider)", () => {
     expect(fake.store("tithes").size).toBe(1);
   });
 
+  it("a record saved without SMS can be sent later by an explicit action, once only; bulk retry never sends it", async () => {
+    const [r] = await createTithes(staff, [entry({ notify: false })]);
+    expect(await retryAllFailed()).toEqual({ attempted: 0, sent: 0, failed: 0 });
+    expect(calls).toHaveLength(0);
+    expect((await sendAckForTithe(r.id!, { sendSkipped: true })).status).toBe("sent");
+    expect(calls).toHaveLength(1); expect(fake.store("tithes").get(r.id!)!.smsStatus).toBe("sent");
+    expect((await sendAckForTithe(r.id!, { sendSkipped: true })).status).toBe("already_sent"); expect(calls).toHaveLength(1);
+  });
+
+  it("never sends for a voided record, even explicitly", async () => {
+    const [r] = await createTithes(staff, [entry({ notify: false })]);
+    fake.store("tithes").get(r.id!)!.status = "voided";
+    await expect(sendAckForTithe(r.id!, { sendSkipped: true })).rejects.toMatchObject({ status: 409 });
+    expect(calls).toHaveLength(0);
+  });
+
   it("rejects future dates, inactive and unknown members; other entries still save", async () => {
     const res = await createTithes(staff, [entry({ paymentDate: "2999-01-01" }), entry({ memberId: "m2" }), entry({ memberId: "nope" }), entry()]);
     expect(res.map((r) => r.ok)).toEqual([false, false, false, true]);

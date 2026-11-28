@@ -4,6 +4,7 @@ import { apiFetch, useAuth } from "@/lib/auth/AuthProvider";
 import { useToast } from "@/components/Toast";
 import { MemberPicker, type PickedMember } from "@/components/MemberPicker";
 import { downloadExport } from "@/lib/download";
+import { sendSmsFor } from "@/lib/sendSms";
 import { formatMoney } from "@/lib/money";
 import { presetRange, todayInTz } from "@/lib/time";
 import { METHOD_LABEL, PAYMENT_METHODS } from "@/lib/tithes/schema";
@@ -51,6 +52,11 @@ export default function RecordsPage() {
     if (!reason?.trim()) return;
     const x = await apiFetch(`/api/tithes/${r.id}/void`, { method: "POST", body: JSON.stringify({ reason }) });
     if (x.ok) { toast("success", "Record voided"); load(); } else { const j = await x.json().catch(() => ({})); toast("error", j.issues?.[0]?.message ?? j.error ?? "Could not void"); }
+  }
+  async function sendSms(r: Row) {
+    const x = await sendSmsFor(r.id);
+    toast(x.ok ? "success" : "error", x.text);
+    load();
   }
   function openEdit(r: Row) { setEdit(r); setEf({ amount: (r.amount / 100).toFixed(2), paymentDate: r.paymentDate, paymentMethod: r.method, reference: r.reference ?? "", note: r.note ?? "" }); }
   async function saveEdit(e: React.FormEvent) {
@@ -124,6 +130,8 @@ export default function RecordsPage() {
                   {r.status === "voided" && <p className="text-sm font-medium text-red-700">VOIDED{r.voidReason ? `: ${r.voidReason}` : ""}</p>}
                 </div>
                 <p className={`font-semibold ${r.status === "voided" ? "text-slate-500 line-through" : ""}`}>{formatMoney(r.amount, r.currency)}</p>
+                {r.status === "active" && r.smsStatus === "skipped" && <button className="btn-secondary" onClick={() => sendSms(r)}>Send SMS</button>}
+                {r.status === "active" && (r.smsStatus === "failed" || r.smsStatus === "pending") && <button className="btn-secondary" onClick={() => sendSms(r)}>Retry SMS</button>}
                 {isAdmin && r.status === "active" && <><button className="btn-secondary" onClick={() => openEdit(r)}>Edit</button><button className="btn-secondary" onClick={() => voidRow(r)}>Void</button></>}
               </li>))}
           </ul>

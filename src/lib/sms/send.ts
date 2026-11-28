@@ -14,7 +14,7 @@ export type SendOutcome = { status: "sent" | "failed" | "skipped" | "in_progress
  * a transactional lock prevents concurrent double-sends, and a tithe already marked
  * "sent" is never sent again. A provider failure never affects the tithe record.
  */
-export async function sendAckForTithe(titheId: string): Promise<SendOutcome> {
+export async function sendAckForTithe(titheId: string, opts: { sendSkipped?: boolean } = {}): Promise<SendOutcome> {
   const db = adminDb();
   const tRef = db.collection("tithes").doc(titheId);
 
@@ -25,7 +25,8 @@ export async function sendAckForTithe(titheId: string): Promise<SendOutcome> {
     const t = snap.data()!;
     if (t.status === "voided") throw new HttpError(409, "Cannot send SMS for a voided record");
     if (t.smsStatus === "sent") return { early: "already_sent" as const };
-    if (t.smsStatus === "skipped") return { early: "skipped" as const };
+    // "skipped" = saved without SMS. Only an explicit user action (opts.sendSkipped) may send it later; bulk retries never do.
+    if (t.smsStatus === "skipped" && !opts.sendSkipped) return { early: "skipped" as const };
     const lock = t.smsLock?.toDate?.() ?? t.smsLock;
     if (lock && Date.now() - new Date(lock).getTime() < LOCK_MS) return { early: "in_progress" as const };
     tx.update(tRef, { smsLock: new Date() });

@@ -5,6 +5,7 @@ import { useToast } from "@/components/Toast";
 import { MemberPicker, type PickedMember } from "@/components/MemberPicker";
 import { formatMoney, cediToPesewas } from "@/lib/money";
 import { todayInTz } from "@/lib/time";
+import { sendSmsFor } from "@/lib/sendSms";
 import { METHOD_LABEL, PAYMENT_METHODS } from "@/lib/tithes/schema";
 
 type Method = (typeof PAYMENT_METHODS)[number];
@@ -75,13 +76,9 @@ export default function RecordPage() {
     return bad.length === 0;
   }
 
-  async function retrySms(id: string) {
-    const r = await apiFetch(`/api/tithes/${id}/send-sms`, { method: "POST" });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) toast("error", j.error ?? "Retry failed");
-    else if (j.status === "sent" || j.status === "already_sent") toast("success", "SMS sent");
-    else if (j.status === "in_progress") toast("error", "A send is already in progress");
-    else toast("error", `SMS failed: ${j.error ?? "unknown error"}`);
+  async function sendSms(id: string) {
+    const r = await sendSmsFor(id);
+    toast(r.ok ? "success" : "error", r.text);
     loadDay();
   }
   async function saveNow() { const d = currentDraft(); if (d && (await submit([d]))) resetForm(); }
@@ -103,10 +100,10 @@ export default function RecordPage() {
           <div><label className="label" htmlFor="ref">Reference</label><input id="ref" className="input" value={reference} onChange={(e) => setReference(e.target.value)} /></div>
         </div>
         <div><label className="label" htmlFor="nt">Note</label><input id="nt" className="input" value={note} onChange={(e) => setNote(e.target.value)} /></div>
-        <label className="flex min-h-12 items-center gap-3"><input type="checkbox" className="h-6 w-6" checked={!notify} onChange={(e) => setNotify(!e.target.checked)} /> Don&apos;t send SMS acknowledgement</label>
+        <label className="flex min-h-12 items-center gap-3"><input type="checkbox" className="h-6 w-6" checked={!notify} onChange={(e) => setNotify(!e.target.checked)} /> Don&apos;t send SMS (you can send it later)</label>
         {dupWarn && <p role="alert" className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">⚠ This member already has a tithe of the same amount on this date. You can still save it.</p>}
         <div className="flex flex-wrap gap-2">
-          <button className="btn flex-1" disabled={busy} onClick={saveNow}>{notify ? "Save & send acknowledgement" : "Save"}</button>
+          <button className="btn flex-1" disabled={busy} onClick={saveNow}>{notify ? "Save & send SMS" : "Save"}</button>
           <button className="btn-secondary flex-1" disabled={busy} onClick={addToBatch}>Add to batch</button>
         </div>
       </div>
@@ -137,7 +134,8 @@ export default function RecordPage() {
               <div className="mr-auto min-w-0"><p className="truncate font-medium">{i.memberNameSnapshot}</p><p className="text-sm text-slate-600">{METHOD_LABEL[i.paymentMethod as Method] ?? i.paymentMethod}{i.reference ? ` · ${i.reference}` : ""}</p></div>
               <p className="font-medium">{formatMoney(i.amount, i.currency)}</p>
               {i.status === "active" && <span className={`rounded px-2 py-1 text-xs font-medium ${SMS_BADGE[i.smsStatus]}`}>SMS {i.smsStatus}</span>}
-              {i.status === "active" && (i.smsStatus === "failed" || i.smsStatus === "pending") && <button className="btn-secondary" onClick={() => retrySms(i.id)}>Retry SMS</button>}
+              {i.status === "active" && (i.smsStatus === "failed" || i.smsStatus === "pending") && <button className="btn-secondary" onClick={() => sendSms(i.id)}>Retry SMS</button>}
+              {i.status === "active" && i.smsStatus === "skipped" && <button className="btn-secondary" onClick={() => sendSms(i.id)}>Send SMS</button>}
             </li>))}</ul>)}
       </div>
     </div>
