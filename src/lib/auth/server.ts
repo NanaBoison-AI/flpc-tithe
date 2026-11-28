@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebase/admin";
 import { rateLimit } from "@/lib/ratelimit";
 
-export type Role = "admin" | "recorder";
+import { type Role, isRole, STAFF } from "./roles";
+export type { Role };
 export interface Staff { uid: string; email: string; role: Role }
 
 export class HttpError extends Error {
@@ -21,13 +22,13 @@ async function roleFor(uid: string): Promise<Role | null> {
   if (hit && Date.now() - hit.at < ROLE_TTL_MS) return hit.role;
   const snap = await adminDb().collection("users").doc(uid).get();
   const r = snap.exists ? snap.data()?.role : undefined;
-  const role: Role | null = r === "admin" || r === "recorder" ? r : null;
+  const role: Role | null = isRole(r) ? r : null;
   if (role) roleCache.set(uid, { role, at: Date.now() }); // never cache "no role", so a newly added user works immediately
   return role;
 }
 
 /** Verify the Firebase ID token, then read the role from users/{uid}. Throws HttpError(401/403). */
-export async function requireRole(req: Request, allowed: Role[] = ["admin", "recorder"]): Promise<Staff> {
+export async function requireRole(req: Request, allowed: Role[] = STAFF): Promise<Staff> {
   const h = req.headers.get("authorization") ?? "";
   const token = h.startsWith("Bearer ") ? h.slice(7) : "";
   if (!token) throw new HttpError(401, "Missing token");

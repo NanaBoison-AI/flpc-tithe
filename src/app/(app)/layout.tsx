@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { CAN_VIEW_UNPAID } from "@/lib/auth/roles";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, role, roleError, loading, logout, refreshRole } = useAuth();
@@ -18,7 +19,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="flex gap-2"><button className="btn" onClick={refreshRole}>Check again</button><button className="btn-secondary" onClick={logout}>Sign out</button></div>
     </main>
   );
-  const links = [["/dashboard", "Dashboard"], ["/record", "Record"], ["/records", "Records"], ["/reports/unpaid", "Not paid"], ["/members", "Members"],
+  const links = [["/dashboard", "Dashboard"], ["/record", "Record"], ["/records", "Records"],
+    ...(CAN_VIEW_UNPAID.includes(role) ? [["/reports/unpaid", "Not paid"]] : []), ["/members", "Members"],
     ...(role === "admin" ? [["/admin/templates", "SMS templates"], ["/admin/sms-logs", "SMS logs"], ["/admin/audit", "Audit log"], ["/admin/settings", "Settings"]] : [])];
   return (
     <div className="mx-auto max-w-5xl">

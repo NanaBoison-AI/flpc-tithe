@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch, useAuth } from "@/lib/auth/AuthProvider";
 import { useToast } from "@/components/Toast";
+import { CAN_EDIT_MEMBER } from "@/lib/auth/roles";
 
 interface Member { id: string; fullName: string; phone: string; memberNumber?: string; status: "active" | "inactive" }
 const blank = { fullName: "", phone: "", memberNumber: "" };
@@ -45,6 +46,7 @@ export default function MembersPage() {
   }
 
   const isAdmin = role === "admin";
+  const canEdit = !!role && CAN_EDIT_MEMBER.includes(role);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -58,7 +60,7 @@ export default function MembersPage() {
         </select>
       </div>
 
-      {editing && isAdmin && (
+      {editing && canEdit && (
         <form onSubmit={save} className="card space-y-3">
           <h2 className="font-semibold">{editing.id ? "Edit member" : "New member"}</h2>
           <div><label className="label" htmlFor="fn">Full name</label><input id="fn" className="input" required value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} /></div>
@@ -76,7 +78,8 @@ export default function MembersPage() {
                 <p className="truncate font-medium">{m.fullName} {m.status === "inactive" && <span className="ml-1 rounded bg-slate-200 px-2 py-0.5 text-xs">inactive</span>}</p>
                 <p className="text-sm text-slate-600">{m.phone}{m.memberNumber ? ` · #${m.memberNumber}` : ""}</p>
               </div>
-              {isAdmin && <><button className="btn-secondary" onClick={() => open(m)}>Edit</button><button className="btn-secondary" onClick={() => toggle(m)}>{m.status === "active" ? "Deactivate" : "Reactivate"}</button></>}
+              {canEdit && <button className="btn-secondary" onClick={() => open(m)}>Edit</button>}
+              {isAdmin && <button className="btn-secondary" onClick={() => toggle(m)}>{m.status === "active" ? "Deactivate" : "Reactivate"}</button>}
             </li>
           ))}
         </ul>

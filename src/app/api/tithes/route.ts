@@ -6,10 +6,11 @@ import { titheBatch } from "@/lib/tithes/schema";
 import { createTithes, listByDate } from "@/lib/tithes/service";
 import { sendAckForTithe, mapLimit } from "@/lib/sms/send";
 import { invalidateDashboard } from "@/lib/dashboard.server";
+import { STAFF } from "@/lib/auth/roles";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-export const POST = route(["admin", "recorder"], async (req, staff) => {
+export const POST = route(STAFF, async (req, staff) => {
   limitOrThrow(staff, "tithe-create", 60, 60_000);
   const { entries } = titheBatch.parse(await req.json());
   const results = await createTithes(staff, entries);
@@ -23,7 +24,7 @@ export const POST = route(["admin", "recorder"], async (req, staff) => {
   return NextResponse.json({ results });
 });
 
-export const GET = route(["admin", "recorder"], async (req) => {
+export const GET = route(STAFF, async (req) => {
   const { date } = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(Object.fromEntries(new URL(req.url).searchParams));
   return NextResponse.json(await listByDate(date));
 });

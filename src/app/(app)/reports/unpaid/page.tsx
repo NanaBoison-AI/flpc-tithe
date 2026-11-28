@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { apiFetch } from "@/lib/auth/AuthProvider";
+import { apiFetch, useAuth } from "@/lib/auth/AuthProvider";
+import { CAN_VIEW_UNPAID } from "@/lib/auth/roles";
 import { useToast } from "@/components/Toast";
 import { downloadExport } from "@/lib/download";
 import { todayInTz } from "@/lib/time";
@@ -8,6 +9,7 @@ import { todayInTz } from "@/lib/time";
 interface M { id: string; fullName: string; phone: string; memberNumber?: string }
 
 export default function UnpaidPage() {
+  const { role } = useAuth();
   const toast = useToast();
   const [month, setMonth] = useState(() => todayInTz().slice(0, 7));
   const [data, setData] = useState<{ members: M[]; activeCount: number; paidCount: number } | null>(null);
@@ -18,13 +20,15 @@ export default function UnpaidPage() {
     const r = await apiFetch(`/api/reports/unpaid?month=${month}`);
     if (r.ok) setData(await r.json()); else toast("error", "Could not load report");
   }, [month, toast]);
-  useEffect(() => { if (month) load(); }, [load, month]);
+  const allowed = !!role && CAN_VIEW_UNPAID.includes(role);
+  useEffect(() => { if (month && allowed) load(); }, [load, month, allowed]);
 
   async function exportAs(format: "csv" | "xlsx" | "pdf") {
     setBusy(format);
     const err = await downloadExport({ type: "unpaid", format, month });
     setBusy(""); toast(err ? "error" : "success", err ?? "Export ready");
   }
+  if (!allowed) return <p className="card">You do not have access to this report.</p>;
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">Members who have not paid</h1>

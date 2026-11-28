@@ -4,17 +4,18 @@ import { route, limitOrThrow } from "@/lib/auth/server";
 import { audit } from "@/lib/audit";
 import { memberCreate } from "@/lib/members/schema";
 import { createMember, searchMembers, invalidateMemberCache } from "@/lib/members/service";
+import { STAFF } from "@/lib/auth/roles";
 export const runtime = "nodejs";
 
 const query = z.object({ q: z.string().max(80).default(""), status: z.enum(["active", "inactive", "all"]).default("active"), limit: z.coerce.number().int().min(1).max(100).default(20) });
 
-export const GET = route(["admin", "recorder"], async (req) => {
+export const GET = route(STAFF, async (req) => {
   const p = query.parse(Object.fromEntries(new URL(req.url).searchParams));
   return NextResponse.json({ members: await searchMembers(p.q, p.status, p.limit) });
 });
 
 // Recorders may ADD a member (e.g. someone new at the Record screen); editing, deactivating and importing stay admin-only.
-export const POST = route(["admin", "recorder"], async (req, staff) => {
+export const POST = route(STAFF, async (req, staff) => {
   limitOrThrow(staff, "member-create", 30, 60_000);
   const input = memberCreate.parse(await req.json());
   const m = await createMember(input);

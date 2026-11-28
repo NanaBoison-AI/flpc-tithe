@@ -4,6 +4,7 @@ import Link from "next/link";
 import { apiFetch, useAuth } from "@/lib/auth/AuthProvider";
 import { useToast } from "@/components/Toast";
 import { formatMoney } from "@/lib/money";
+import { CAN_VIEW_UNPAID } from "@/lib/auth/roles";
 import { monthName } from "@/lib/time";
 
 interface D { month: string; today: string; currency: string; monthTotal: number; monthCount: number; payers: number; todayCount: number; todayTotal: number; smsFailed: number }
@@ -53,7 +54,7 @@ export default function Dashboard() {
       {d.smsFailed > 0 && <button className="btn w-full sm:w-auto" disabled={busy} onClick={retryAll}>{busy ? "Retrying…" : `Retry ${d.smsFailed} failed SMS`}</button>}
       <div className="grid gap-3 sm:grid-cols-2">
         <Link href="/record" className="btn">Record tithe</Link>
-        <Link href="/reports/unpaid" className="btn-secondary">Members who haven&apos;t paid</Link>
+        {CAN_VIEW_UNPAID.includes(role!) && <Link href="/reports/unpaid" className="btn-secondary">Members who haven&apos;t paid</Link>}
       </div>
     </div>
   );

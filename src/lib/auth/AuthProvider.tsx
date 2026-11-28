@@ -3,7 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { auth } from "@/lib/firebase/client";
 
-export type Role = "admin" | "recorder";
+import { type Role, isRole } from "./roles";
+export type { Role };
 interface Ctx { user: User | null; role: Role | null; roleError: string | null; loading: boolean; logout: () => Promise<void>; refreshRole: () => Promise<void> }
 const AuthCtx = createContext<Ctx>({ user: null, role: null, roleError: null, loading: true, logout: async () => {}, refreshRole: async () => {} });
 export const useAuth = () => useContext(AuthCtx);
@@ -25,7 +26,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const r = await apiFetch("/api/me");
       const j = await r.json().catch(() => null);
-      if (r.ok && (j?.role === "admin" || j?.role === "recorder")) { setRole(j.role); return; }
+      if (r.ok && isRole(j?.role)) { setRole(j.role); return; }
       setRole(null);
       if (r.status === 403) setRoleError(null); // genuinely no role assigned
       else if (r.status === 401) setRoleError("The server did not accept your sign-in (401). The server's Firebase credentials are probably for a different project than this login.");

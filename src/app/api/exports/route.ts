@@ -12,6 +12,7 @@ import { toPdf } from "@/lib/export/pdf";
 import { FORMATS } from "@/lib/export/types";
 import { dateInTz } from "@/lib/time";
 import { unpaidMembers } from "@/lib/records/unpaid";
+import { STAFF, CAN_VIEW_UNPAID } from "@/lib/auth/roles";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
@@ -22,9 +23,10 @@ const q = z.object({
   memberId: z.string().max(64).optional(), includeVoided: z.enum(["true", "false"]).default("false"),
 });
 
-export const GET = route(["admin", "recorder"], async (req, staff) => {
+export const GET = route(STAFF, async (req, staff) => {
   limitOrThrow(staff, "export", 15, 60_000);
   const p = q.parse(Object.fromEntries(new URL(req.url).searchParams));
+  if (p.type === "unpaid" && !CAN_VIEW_UNPAID.includes(staff.role)) throw new HttpError(403, "Insufficient permissions");
   const s = await getSettings();
   const includeVoided = p.includeVoided === "true";
   const common = { churchName: s.churchName, currency: s.defaultCurrency, includeVoided, generatedOn: dateInTz(new Date(), s.timezone) };

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Usage: node scripts/set-role.js <email> <admin|recorder>
+// Usage: node scripts/set-role.js <email> <admin|recorder|finance>
 // Optional convenience: writes users/{uid} = { role } (the same thing you can do by hand in the Firebase console).
 // Needs FIREBASE_PROJECT_ID + FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY in env (or .env.local),
 // or FIREBASE_AUTH_EMULATOR_HOST for the emulator.
@@ -15,8 +15,8 @@ for (const f of [".env.local", ".env"]) {
 }
 const admin = require("firebase-admin");
 const [email, role] = process.argv.slice(2);
-if (!email || !["admin", "recorder"].includes(role)) {
-  console.error("Usage: node scripts/set-role.js <email> <admin|recorder>");
+if (!email || !["admin", "recorder", "finance"].includes(role)) {
+  console.error("Usage: node scripts/set-role.js <email> <admin|recorder|finance>");
   process.exit(1);
 }
 const { FIREBASE_PROJECT_ID: projectId, FIREBASE_CLIENT_EMAIL: clientEmail, FIREBASE_PRIVATE_KEY } = process.env;

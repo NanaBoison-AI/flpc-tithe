@@ -27,6 +27,9 @@ The total for the day (count and amount) is shown above the list.
 ## Members
 Everyone can search members and add a new one from the Record screen. Only administrators can edit and deactivate members, and import a list from a CSV file (columns: `name`, `phone`, optional `member number`). The import shows a preview first, flags problems row by row, and lets you download an error report. Duplicate phone numbers and member numbers are rejected.
 
+## Finance staff
+Finance accounts can do everything on the Record, Records and Members screens that a recorder can, plus two extras: **edit a member's details** (name, phone, member number) and **void a record** (a reason is required, the record is kept and clearly marked). Finance accounts do not see the Not paid, SMS logs, Audit log or Settings pages. Deactivating a member and correcting a record's amount or date are done by an administrator.
+
 ## Administrators only
 **Correcting a mistake:** on *Records*, tap **Edit** to fix the amount, date, method, reference or note, or **Void** (a reason is required) and record a new entry. Nothing is ever deleted, and every change is in the **Audit log**.
 
