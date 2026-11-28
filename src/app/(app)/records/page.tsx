@@ -1,11 +1,11 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, useAuth } from "@/lib/auth/AuthProvider";
 import { useToast } from "@/components/Toast";
 import { MemberPicker, type PickedMember } from "@/components/MemberPicker";
-import { downloadExport } from "@/lib/download";
+import { ExportDialog } from "@/components/ExportDialog";
 import { sendSmsFor } from "@/lib/sendSms";
-import { CAN_VOID, CAN_EDIT_RECORD } from "@/lib/auth/roles";
+import { CAN_VOID, CAN_EDIT_RECORD, CAN_EXPORT } from "@/lib/auth/roles";
 import { formatMoney } from "@/lib/money";
 import { presetRange, todayInTz } from "@/lib/time";
 import { METHOD_LABEL, PAYMENT_METHODS } from "@/lib/tithes/schema";
@@ -24,7 +24,8 @@ export default function RecordsPage() {
   const [method, setMethod] = useState(""); const [status, setStatus] = useState("active"); const [sms, setSms] = useState("");
   const [res, setRes] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
-  const [exporting, setExporting] = useState("");
+  const [exportOpen, setExportOpen] = useState(false);
+  const exportBtn = useRef<HTMLButtonElement>(null);
   const [edit, setEdit] = useState<Row | null>(null);
   const [ef, setEf] = useState({ amount: "", paymentDate: "", paymentMethod: "cash", reference: "", note: "" });
 
@@ -41,13 +42,6 @@ export default function RecordsPage() {
   }, [range, member, method, status, sms, toast]);
   useEffect(() => { load(); }, [load]);
 
-  async function exportAs(type: "period" | "member", format: "csv" | "xlsx" | "pdf") {
-    if (type === "member" && !member) { toast("error", "Choose a member first"); return; }
-    setExporting(`${type}-${format}`);
-    const err = await downloadExport({ type, format, from: range.from, to: range.to, includeVoided: String(status !== "active"), ...(type === "member" ? { memberId: member!.id } : {}) });
-    setExporting("");
-    toast(err ? "error" : "success", err ?? "Export ready");
-  }
   async function voidRow(r: Row) {
     const reason = window.prompt(`Void ${r.memberName}'s ${formatMoney(r.amount, r.currency)} on ${r.paymentDate}?\nEnter a reason (required):`);
     if (!reason?.trim()) return;
@@ -68,11 +62,15 @@ export default function RecordsPage() {
 
   const isAdmin = role === "admin";
   const canVoid = !!role && CAN_VOID.includes(role);
+  const canExport = !!role && CAN_EXPORT.includes(role);
   const canEditRecord = !!role && CAN_EDIT_RECORD.includes(role);
   const today = todayInTz(tz);
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">Records</h1>
+      <div className="flex items-center gap-2">
+        <h1 className="mr-auto text-xl font-bold">Records</h1>
+        {canExport && <button ref={exportBtn} type="button" className="btn" onClick={() => setExportOpen(true)}>Export Data</button>}
+      </div>
       <div className="card space-y-3">
         <div className="flex flex-wrap gap-2">
           {([["this_month", "This month"], ["last_month", "Last month"], ["this_year", "This year"], ["custom", "Custom"]] as [Preset, string][]).map(([k, l]) => (
@@ -97,14 +95,10 @@ export default function RecordsPage() {
         {loading && <p className="text-sm text-slate-500">Loading…</p>}
       </div>
 
-      <div className="card space-y-2">
-        <h2 className="font-semibold">Export this period</h2>
-        <p className="text-sm text-slate-600">{status !== "active" ? "Voided records are included and clearly marked; they never count towards totals." : "Voided records are excluded."}</p>
-        <div className="flex flex-wrap items-center gap-2"><span className="w-full text-sm font-medium sm:w-auto">All payers:</span>
-          {(["csv", "xlsx", "pdf"] as const).map((f) => <button key={f} className="btn-secondary" disabled={!!exporting} onClick={() => exportAs("period", f)}>{exporting === `period-${f}` ? "…" : f.toUpperCase()}</button>)}</div>
-        <div className="flex flex-wrap items-center gap-2"><span className="w-full text-sm font-medium sm:w-auto">{member ? `${member.fullName}'s statement:` : "Member statement (choose a member above):"}</span>
-          {(["csv", "xlsx", "pdf"] as const).map((f) => <button key={f} className="btn-secondary" disabled={!!exporting || !member} onClick={() => exportAs("member", f)}>{exporting === `member-${f}` ? "…" : f.toUpperCase()}</button>)}</div>
-      </div>
+      {exportOpen && canExport && (
+        <ExportDialog tz={tz} initial={{ from: range.from, to: range.to, member, includeVoided: status !== "active" }}
+          onClose={() => { setExportOpen(false); setTimeout(() => exportBtn.current?.focus(), 0); }} />
+      )}
 
       {edit && (
         <form onSubmit={saveEdit} className="card space-y-3">

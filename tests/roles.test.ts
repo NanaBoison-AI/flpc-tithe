@@ -8,7 +8,7 @@ vi.mock("@/lib/firebase/admin", () => ({
   adminAuth: () => ({ verifyIdToken: async (t: string) => ({ uid: t, email: `${t}@church.org` }) }), // the token IS the uid in tests
 }));
 
-import { STAFF, CAN_VOID, CAN_EDIT_MEMBER, CAN_EDIT_RECORD, CAN_VIEW_UNPAID, isRole } from "@/lib/auth/roles";
+import { STAFF, CAN_VOID, CAN_EDIT_MEMBER, CAN_EDIT_RECORD, CAN_VIEW_UNPAID, CAN_MANAGE_SMS, CAN_EXPORT, isRole } from "@/lib/auth/roles";
 import { _resetRoleCache } from "@/lib/auth/server";
 import { invalidateSettings } from "@/lib/settings";
 import { PATCH as patchMember } from "@/app/api/members/[id]/route";
@@ -19,6 +19,7 @@ import { PATCH as editTithe } from "@/app/api/tithes/[id]/route";
 import { GET as unpaidReport } from "@/app/api/reports/unpaid/route";
 import { GET as exportsRoute } from "@/app/api/exports/route";
 import { GET as smsLogs } from "@/app/api/sms/logs/route";
+import { PUT as putTemplate } from "@/app/api/templates/route";
 import { GET as audit } from "@/app/api/audit/route";
 import { GET as adminSettings, PUT as putAdminSettings } from "@/app/api/admin/settings/route";
 import { GET as templates } from "@/app/api/templates/route";
@@ -33,6 +34,10 @@ describe("permission sets", () => {
     expect(CAN_VIEW_UNPAID).not.toContain("finance"); expect(STAFF).toContain("finance");
   });
   it("finance can edit records; recorder cannot", () => { expect(CAN_EDIT_RECORD).toEqual(expect.arrayContaining(["admin", "finance"])); expect(CAN_EDIT_RECORD).not.toContain("recorder"); });
+  it("SMS pages: admin + finance; export: admin + finance (never recorder)", () => {
+    expect(CAN_MANAGE_SMS).toEqual(["admin", "finance"]); expect(CAN_EXPORT).toEqual(["admin", "finance"]);
+    expect(CAN_EXPORT).not.toContain("recorder"); expect(CAN_MANAGE_SMS).not.toContain("recorder");
+  });
   it("isRole", () => { expect(isRole("finance")).toBe(true); expect(isRole("root")).toBe(false); });
 });
 
@@ -79,11 +84,29 @@ describe("finance role, enforced on the server", () => {
   it("recorder cannot edit a record", async () => { expect((await call(editTithe, "recorder", { method: "PATCH", id: "t1", body: { amount: "5" } })).status).toBe(403); });
   it("cannot import members (admin only)", async () => { expect((await call(importMembers, "finance", { method: "POST", body: { csv: "name,phone\nA B,0241230000" } })).status).toBe(403); });
 
-  it("is blocked from Not paid, SMS logs, Audit log, Settings, templates and SMS balance", async () => {
+  it("is blocked from Not paid, Audit log, Settings and SMS balance", async () => {
     expect((await call(unpaidReport, "finance", { url: "http://x/api?month=2026-03" })).status).toBe(403);
     expect((await call(exportsRoute, "finance", { url: "http://x/api?type=unpaid&format=csv&month=2026-03" })).status).toBe(403);
-    for (const h of [smsLogs, audit, adminSettings, templates, balance]) expect((await call(h, "finance")).status).toBe(403);
+    for (const h of [audit, adminSettings, balance]) expect((await call(h, "finance")).status).toBe(403);
     expect((await call(putAdminSettings, "finance", { method: "PUT", body: { churchName: "X", timezone: "Africa/Accra", defaultCurrency: "GHS" } })).status).toBe(403);
+  });
+  it("can open SMS logs and SMS templates, and save a template (audited)", async () => {
+    expect((await call(smsLogs, "finance")).status).toBe(200);
+    expect((await call(templates, "finance")).status).toBe(200);
+    expect((await call(putTemplate, "finance", { method: "PUT", body: { kind: "month", month: "2026-03", body: "Thanks {firstName} for {month}" } })).status).toBe(200);
+    expect(fake.store("smsTemplates").get("2026-03")).toMatchObject({ body: "Thanks {firstName} for {month}", updatedBy: "finance@church.org" });
+    expect([...fake.store("auditLogs").values()].some((a) => a.action === "template_change")).toBe(true);
+    expect((await call(putTemplate, "finance", { method: "PUT", body: { kind: "default", body: "Hi {bogus}" } })).status).toBe(400);
+  });
+  it("recorders still cannot open SMS logs or templates", async () => {
+    expect((await call(smsLogs, "recorder")).status).toBe(403); expect((await call(templates, "recorder")).status).toBe(403);
+    expect((await call(putTemplate, "recorder", { method: "PUT", body: { kind: "default", body: "Hi {name}" } })).status).toBe(403);
+  });
+  it("export: recorders are refused for every export type; finance and admin are allowed", async () => {
+    const url = (t: string) => `http://x/api?type=${t}&format=csv&from=2026-03-01&to=2026-03-31&month=2026-03&memberId=m1`;
+    for (const t of ["period", "member", "unpaid"]) expect((await call(exportsRoute, "recorder", { url: url(t) })).status).toBe(403);
+    for (const who of ["finance", "admin"]) { const r = await call(exportsRoute, who, { url: url("period") }); expect(r.status).toBe(200); expect(r.headers.get("content-type")).toContain("text/csv"); expect(r.headers.get("cache-control")).toBe("no-store"); }
+    expect((await call(exportsRoute, "admin", { url: url("unpaid") })).status).toBe(200);
   });
   it("can still use the normal staff features", async () => {
     expect((await call(me, "finance")).status).toBe(200);

@@ -16,7 +16,7 @@ const Close = () => (
  * Wide screens: the usual top menu bar.
  * Phones: a slim bar with a three-bar icon that opens a slide-in sidebar.
  */
-export function AppShell({ links, email, onSignOut, children }: { links: readonly NavLink[]; email?: string; onSignOut: () => void; children: React.ReactNode }) {
+export function AppShell({ links, email, roleLabel, onSignOut, children }: { links: readonly NavLink[]; email?: string; roleLabel?: string; onSignOut: () => void; children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const menuBtn = useRef<HTMLButtonElement>(null);
@@ -42,23 +42,33 @@ export function AppShell({ links, email, onSignOut, children }: { links: readonl
   const active = (href: string) => pathname === href || pathname.startsWith(href + "/");
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-6xl">
       <header className="sticky top-0 z-30 border-b bg-white">
         {/* Phone: menu icon + title */}
-        <div className="flex items-center gap-1 p-1 md:hidden">
+        <div className="flex items-center gap-1 p-1 xl:hidden">
           <button ref={menuBtn} type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} aria-controls="mobile-sidebar"
             className="flex h-12 w-12 items-center justify-center rounded-lg text-slate-800 active:bg-slate-100"><Bars /></button>
           <span className="font-semibold">FLPC Tithe Manager</span>
         </div>
-        {/* Wide screens: top menu bar */}
-        <nav aria-label="Main" className="hidden items-center gap-1 overflow-x-auto p-2 md:flex">
-          {links.map(([h, l]) => <Link key={h} href={h} aria-current={active(h) ? "page" : undefined} className={`whitespace-nowrap rounded-lg px-3 py-3 text-sm font-medium hover:bg-slate-100 ${active(h) ? "bg-indigo-50 text-indigo-800" : ""}`}>{l}</Link>)}
-          <button onClick={onSignOut} className="ml-auto whitespace-nowrap rounded-lg px-3 py-3 text-sm text-slate-600">Sign out</button>
-        </nav>
+        {/* Laptop and wider: top menu bar with the signed-in user on the right */}
+        <div className="hidden items-center gap-2 p-2 xl:flex">
+          <nav aria-label="Main" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+            {links.map(([h, l]) => <Link key={h} href={h} aria-current={active(h) ? "page" : undefined} className={`whitespace-nowrap rounded-lg px-3 py-3 text-sm font-medium hover:bg-slate-100 ${active(h) ? "bg-indigo-50 text-indigo-800" : ""}`}>{l}</Link>)}
+          </nav>
+          <div className="flex shrink-0 items-center gap-2 border-l pl-3">
+            {email && (
+              <div className="max-w-[12rem] text-right leading-tight" aria-label="Signed in as">
+                <p className="truncate text-xs font-medium text-slate-800" title={email}>{email}</p>
+                {roleLabel && <p className="text-xs text-slate-500">{roleLabel}</p>}
+              </div>
+            )}
+            <button onClick={onSignOut} className="whitespace-nowrap rounded-lg px-3 py-3 text-sm text-slate-600 hover:bg-slate-100">Sign out</button>
+          </div>
+        </div>
       </header>
 
       {/* Phone sidebar */}
-      <div className={`fixed inset-0 z-40 md:hidden ${open ? "visible" : "invisible [transition:visibility_0s_linear_200ms]"}`}>
+      <div className={`fixed inset-0 z-40 xl:hidden ${open ? "visible" : "invisible [transition:visibility_0s_linear_200ms]"}`}>
         <div onClick={close} aria-hidden="true" className={`absolute inset-0 bg-black/40 transition-opacity duration-200 motion-reduce:transition-none ${open ? "opacity-100" : "opacity-0"}`} />
         <aside id="mobile-sidebar" role="dialog" aria-modal="true" aria-label="Menu"
           className={`absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl transition-transform duration-200 motion-reduce:transition-none ${open ? "translate-x-0" : "-translate-x-full"}`}>
@@ -73,7 +83,7 @@ export function AppShell({ links, email, onSignOut, children }: { links: readonl
             ))}</ul>
           </nav>
           <div className="border-t p-3">
-            {email && <p className="mb-2 truncate text-sm text-slate-600">{email}</p>}
+            {email && <div className="mb-2 leading-tight"><p className="truncate text-sm font-medium text-slate-800">{email}</p>{roleLabel && <p className="text-xs text-slate-500">{roleLabel}</p>}</div>}
             <button type="button" onClick={onSignOut} className="btn-secondary w-full">Sign out</button>
           </div>
         </aside>

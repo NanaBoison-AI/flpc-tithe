@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { CAN_VIEW_UNPAID } from "@/lib/auth/roles";
+import { CAN_VIEW_UNPAID, CAN_MANAGE_SMS, ROLE_LABEL } from "@/lib/auth/roles";
 import { AppShell, type NavLink } from "@/components/AppShell";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -23,7 +23,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     ["/dashboard", "Dashboard"], ["/record", "Record"], ["/records", "Records"],
     ...(CAN_VIEW_UNPAID.includes(role) ? ([["/reports/unpaid", "Not paid"]] as NavLink[]) : []),
     ["/members", "Members"],
-    ...(role === "admin" ? ([["/admin/templates", "SMS templates"], ["/admin/sms-logs", "SMS logs"], ["/admin/audit", "Audit log"], ["/admin/settings", "Settings"]] as NavLink[]) : []),
+    ...(CAN_MANAGE_SMS.includes(role) ? ([["/admin/templates", "SMS templates"], ["/admin/sms-logs", "SMS logs"]] as NavLink[]) : []),
+    ...(role === "admin" ? ([["/admin/audit", "Audit log"], ["/admin/settings", "Settings"]] as NavLink[]) : []),
   ];
-  return <AppShell links={links} email={user.email ?? undefined} onSignOut={logout}>{children}</AppShell>;
+  return <AppShell links={links} email={user.email ?? undefined} roleLabel={ROLE_LABEL[role]} onSignOut={logout}>{children}</AppShell>;
 }

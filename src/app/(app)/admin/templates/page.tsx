@@ -4,6 +4,7 @@ import { apiFetch, useAuth } from "@/lib/auth/AuthProvider";
 import { useToast } from "@/components/Toast";
 import { PLACEHOLDERS, findUnknownPlaceholders, renderTemplate, smsStats } from "@/lib/sms/template";
 import { dateInTz } from "@/lib/time";
+import { CAN_MANAGE_SMS } from "@/lib/auth/roles";
 
 interface Data { defaultTemplate: string; churchName: string; currency: string; templates: { month: string; body: string; updatedAt?: string }[] }
 
@@ -19,7 +20,7 @@ export default function TemplatesPage() {
     const r = await apiFetch("/api/templates");
     if (r.ok) setData(await r.json()); else toast("error", "Could not load templates");
   }, [toast]);
-  useEffect(() => { if (role === "admin") load(); }, [load, role]);
+  useEffect(() => { if (role && CAN_MANAGE_SMS.includes(role)) load(); }, [load, role]);
 
   // Load the text for whatever is selected.
   useEffect(() => {
@@ -31,7 +32,7 @@ export default function TemplatesPage() {
   const preview = useMemo(() => renderTemplate(body, { fullName: "Ama Mensah", amount: 20000, totalThisMonth: 80000, currency: data?.currency ?? "GHS", paymentDate: target === "default" ? dateInTz(new Date()) : `${target}-15`, churchName: data?.churchName ?? "Church" }), [body, data, target]);
   const stats = smsStats(preview);
 
-  if (role !== "admin") return <p className="card">Only administrators can manage SMS templates.</p>;
+  if (!role || !CAN_MANAGE_SMS.includes(role)) return <p className="card">You do not have access to SMS templates.</p>;
 
   async function save() {
     setBusy(true);

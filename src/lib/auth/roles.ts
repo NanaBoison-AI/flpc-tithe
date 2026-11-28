@@ -13,3 +13,9 @@ export const CAN_VOID: Role[] = ["admin", "finance"];
 export const CAN_EDIT_RECORD: Role[] = ["admin", "finance"];
 /** The "members who have not paid" report (finance is deliberately excluded). */
 export const CAN_VIEW_UNPAID: Role[] = ["admin", "recorder"];
+/** SMS templates and SMS logs. (Audit log, Settings and SMS balance stay admin-only.) */
+export const CAN_MANAGE_SMS: Role[] = ["admin", "finance"];
+/** Download any export (CSV / XLSX / PDF). Recorders can view records but not export them. */
+export const CAN_EXPORT: Role[] = ["admin", "finance"];
+
+export const ROLE_LABEL: Record<Role, string> = { admin: "Admin", recorder: "Recorder", finance: "Finance" };

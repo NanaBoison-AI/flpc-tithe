@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch, useAuth } from "@/lib/auth/AuthProvider";
-import { CAN_VIEW_UNPAID } from "@/lib/auth/roles";
+import { CAN_VIEW_UNPAID, CAN_EXPORT } from "@/lib/auth/roles";
 import { useToast } from "@/components/Toast";
 import { downloadExport } from "@/lib/download";
 import { todayInTz } from "@/lib/time";
@@ -34,7 +34,7 @@ export default function UnpaidPage() {
       <h1 className="text-xl font-bold">Members who have not paid</h1>
       <div className="card flex flex-wrap items-end gap-3">
         <div><label className="label" htmlFor="m">Month</label><input id="m" type="month" className="input" value={month} onChange={(e) => setMonth(e.target.value)} /></div>
-        {(["csv", "xlsx", "pdf"] as const).map((f) => <button key={f} className="btn-secondary" disabled={!!busy || !data} onClick={() => exportAs(f)}>{busy === f ? "…" : f.toUpperCase()}</button>)}
+        {CAN_EXPORT.includes(role!) && (["csv", "xlsx", "pdf"] as const).map((f) => <button key={f} className="btn-secondary" disabled={!!busy || !data} onClick={() => exportAs(f)}>{busy === f ? "…" : f.toUpperCase()}</button>)}
       </div>
       {data === null ? <p className="text-slate-500">Loading…</p> : (
         <>

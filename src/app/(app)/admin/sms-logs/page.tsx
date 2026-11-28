@@ -4,6 +4,7 @@ import { apiFetch, useAuth } from "@/lib/auth/AuthProvider";
 import { useToast } from "@/components/Toast";
 import { formatDateTime } from "@/lib/time";
 import { MemberPicker, type PickedMember } from "@/components/MemberPicker";
+import { CAN_MANAGE_SMS } from "@/lib/auth/roles";
 
 interface Log { id: string; titheId: string; phone: string; messageText: string; status: "sent" | "failed"; attempts: number; error?: string | null; createdAt?: string; sentAt?: string | null }
 
@@ -22,8 +23,8 @@ export default function SmsLogsPage() {
     const r = await apiFetch(`/api/sms/logs?${p}`);
     if (r.ok) setLogs((await r.json()).logs); else toast("error", "Could not load logs");
   }, [from, to, status, member, toast]);
-  useEffect(() => { if (role === "admin") load(); }, [load, role]);
-  if (role !== "admin") return <p className="card">Only administrators can view SMS logs.</p>;
+  useEffect(() => { if (role && CAN_MANAGE_SMS.includes(role)) load(); }, [load, role]);
+  if (!role || !CAN_MANAGE_SMS.includes(role)) return <p className="card">You do not have access to SMS logs.</p>;
 
   async function retryAll() {
     setBusy(true);
