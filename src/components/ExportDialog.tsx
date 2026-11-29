@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MemberPicker, type PickedMember } from "@/components/MemberPicker";
 import { downloadExport } from "@/lib/download";
-import { presetRange, todayInTz } from "@/lib/time";
+import { presetRange, todayInTz, formatDmy } from "@/lib/time";
 
 type Kind = "period" | "member";
 type Format = "csv" | "xlsx" | "pdf";
@@ -55,7 +55,7 @@ export function ExportDialog({ onClose, tz, initial }: { onClose: () => void; tz
     if (err) { setError(err); setState("idle"); } else setState("done");
   }
 
-  const summary = [kind === "period" ? "All members who paid" : `Statement for ${member?.fullName ?? "…"}`, `${range.from} to ${range.to}`, FORMATS.find((f) => f.id === format)!.name, includeVoided ? "voided records included (marked)" : "voided records excluded"];
+  const summary = [kind === "period" ? "All members who paid" : `Statement for ${member?.fullName ?? "…"}`, `${formatDmy(range.from)} to ${formatDmy(range.to)}`, FORMATS.find((f) => f.id === format)!.name, includeVoided ? "voided records included (marked)" : "voided records excluded"];
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" onKeyDown={onKeyDown}>

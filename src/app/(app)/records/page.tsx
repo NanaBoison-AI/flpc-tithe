@@ -7,7 +7,7 @@ import { ExportDialog } from "@/components/ExportDialog";
 import { sendSmsFor } from "@/lib/sendSms";
 import { CAN_VOID, CAN_EDIT_RECORD, CAN_EXPORT } from "@/lib/auth/roles";
 import { formatMoney } from "@/lib/money";
-import { presetRange, todayInTz } from "@/lib/time";
+import { presetRange, todayInTz, formatDmy } from "@/lib/time";
 import { METHOD_LABEL, PAYMENT_METHODS } from "@/lib/tithes/schema";
 
 interface Row { id: string; paymentDate: string; memberName: string; amount: number; currency: string; method: string; reference?: string; note?: string; status: "active" | "voided"; smsStatus: string; recordedBy: string; voidReason?: string }
@@ -43,7 +43,7 @@ export default function RecordsPage() {
   useEffect(() => { load(); }, [load]);
 
   async function voidRow(r: Row) {
-    const reason = window.prompt(`Void ${r.memberName}'s ${formatMoney(r.amount, r.currency)} on ${r.paymentDate}?\nEnter a reason (required):`);
+    const reason = window.prompt(`Void ${r.memberName}'s ${formatMoney(r.amount, r.currency)} on ${formatDmy(r.paymentDate)}?\nEnter a reason (required):`);
     if (!reason?.trim()) return;
     const x = await apiFetch(`/api/tithes/${r.id}/void`, { method: "POST", body: JSON.stringify({ reason }) });
     if (x.ok) { toast("success", "Record voided"); load(); } else { const j = await x.json().catch(() => ({})); toast("error", j.issues?.[0]?.message ?? j.error ?? "Could not void"); }
@@ -123,7 +123,7 @@ export default function RecordsPage() {
               <li key={r.id} className={`card flex flex-wrap items-center gap-2 ${r.status === "voided" ? "bg-slate-100" : ""}`}>
                 <div className="mr-auto min-w-0">
                   <p className={`truncate font-medium ${r.status === "voided" ? "line-through text-slate-500" : ""}`}>{r.memberName}</p>
-                  <p className="text-sm text-slate-600">{r.paymentDate} · {METHOD_LABEL[r.method as keyof typeof METHOD_LABEL] ?? r.method}{r.reference ? ` · ${r.reference}` : ""} · SMS {r.smsStatus}</p>
+                  <p className="text-sm text-slate-600">{formatDmy(r.paymentDate)} · {METHOD_LABEL[r.method as keyof typeof METHOD_LABEL] ?? r.method}{r.reference ? ` · ${r.reference}` : ""} · SMS {r.smsStatus}</p>
                   {r.status === "voided" && <p className="text-sm font-medium text-red-700">VOIDED{r.voidReason ? `: ${r.voidReason}` : ""}</p>}
                 </div>
                 <p className={`font-semibold ${r.status === "voided" ? "text-slate-500 line-through" : ""}`}>{formatMoney(r.amount, r.currency)}</p>
