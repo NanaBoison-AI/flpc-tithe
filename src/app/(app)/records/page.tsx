@@ -9,6 +9,7 @@ import { CAN_VOID, CAN_EDIT_RECORD, CAN_EXPORT } from "@/lib/auth/roles";
 import { formatMoney } from "@/lib/money";
 import { presetRange, todayInTz, formatDmy } from "@/lib/time";
 import { METHOD_LABEL, PAYMENT_METHODS } from "@/lib/tithes/schema";
+import { DateField } from "@/components/DateField";
 
 interface Row { id: string; paymentDate: string; memberName: string; amount: number; currency: string; method: string; reference?: string; note?: string; status: "active" | "voided"; smsStatus: string; recordedBy: string; voidReason?: string }
 interface Result { rows: Row[]; count: number; sum: number; voided: number; truncated: boolean; total: number }
@@ -33,6 +34,7 @@ export default function RecordsPage() {
   useEffect(() => { if (preset !== "custom") setRange(presetRange(preset, tz)); }, [preset, tz]);
 
   const load = useCallback(async () => {
+    if (!range.from || !range.to) return; // a date is still being typed
     setLoading(true);
     const p = new URLSearchParams({ from: range.from, to: range.to, status });
     if (member) p.set("memberId", member.id); if (method) p.set("method", method); if (sms) p.set("smsStatus", sms);
@@ -56,6 +58,7 @@ export default function RecordsPage() {
   function openEdit(r: Row) { setEdit(r); setEf({ amount: (r.amount / 100).toFixed(2), paymentDate: r.paymentDate, paymentMethod: r.method, reference: r.reference ?? "", note: r.note ?? "" }); }
   async function saveEdit(e: React.FormEvent) {
     e.preventDefault(); if (!edit) return;
+    if (!ef.paymentDate) { toast("error", "Enter a valid date (dd/mm/yyyy)"); return; }
     const x = await apiFetch(`/api/tithes/${edit.id}`, { method: "PATCH", body: JSON.stringify(ef) });
     if (x.ok) { toast("success", "Record updated"); setEdit(null); load(); } else { const j = await x.json().catch(() => ({})); toast("error", j.issues?.[0]?.message ?? j.error ?? "Could not update"); }
   }
@@ -77,8 +80,8 @@ export default function RecordsPage() {
             <button key={k} className={preset === k ? "btn" : "btn-secondary"} onClick={() => setPreset(k)}>{l}</button>))}
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <div><label className="label" htmlFor="from">From</label><input id="from" type="date" className="input" max={today} value={range.from} onChange={(e) => { setPreset("custom"); setRange({ ...range, from: e.target.value }); }} /></div>
-          <div><label className="label" htmlFor="to">To</label><input id="to" type="date" className="input" max={today} value={range.to} onChange={(e) => { setPreset("custom"); setRange({ ...range, to: e.target.value }); }} /></div>
+          <div><label className="label" htmlFor="from">From</label><DateField id="from" max={today} value={range.from} onChange={(v) => { setPreset("custom"); setRange({ ...range, from: v }); }} /></div>
+          <div><label className="label" htmlFor="to">To</label><DateField id="to" max={today} value={range.to} onChange={(v) => { setPreset("custom"); setRange({ ...range, to: v }); }} /></div>
         </div>
         <div><label className="label">Member</label><MemberPicker value={member} onChange={setMember} /></div>
         <div className="grid grid-cols-3 gap-3">
@@ -105,7 +108,7 @@ export default function RecordsPage() {
           <h2 className="font-semibold">Edit record — {edit.memberName}</h2>
           <div className="grid grid-cols-2 gap-3">
             <div><label className="label" htmlFor="ea">Amount</label><input id="ea" className="input" inputMode="decimal" value={ef.amount} onChange={(e) => setEf({ ...ef, amount: e.target.value })} /></div>
-            <div><label className="label" htmlFor="ed">Date</label><input id="ed" type="date" max={today} className="input" value={ef.paymentDate} onChange={(e) => setEf({ ...ef, paymentDate: e.target.value })} /></div>
+            <div><label className="label" htmlFor="ed">Date</label><DateField id="ed" max={today} value={ef.paymentDate} onChange={(v) => setEf({ ...ef, paymentDate: v })} /></div>
             <div><label className="label" htmlFor="em">Method</label><select id="em" className="input" value={ef.paymentMethod} onChange={(e) => setEf({ ...ef, paymentMethod: e.target.value })}>{PAYMENT_METHODS.map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}</select></div>
             <div><label className="label" htmlFor="er">Reference</label><input id="er" className="input" value={ef.reference} onChange={(e) => setEf({ ...ef, reference: e.target.value })} /></div>
           </div>

@@ -48,13 +48,32 @@ export function dayEndUtc(date: string, tz = DEFAULT_TZ): Date {
   return dayStartUtc(next, tz);
 }
 
-/** Display an ISO timestamp in the church's timezone, e.g. "08 Mar 2026, 14:05". */
+/** Display an ISO timestamp in the church's timezone, day/month/year, e.g. "08/03/2026, 14:05". */
 export function formatDateTime(iso: string | null | undefined, tz = DEFAULT_TZ): string {
   if (!iso) return "";
-  return new Intl.DateTimeFormat("en-GB", { timeZone: tz, day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+  return new Intl.DateTimeFormat("en-GB", { timeZone: tz, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 }
 
-/** "2026-03-08" -> "08/03/2026" (day/month/year), used in SMS messages. */
+/** "2026-03" -> "March 2026" */
+export const monthLabel = (key: string) => `${monthName(key)} ${key.slice(0, 4)}`;
+
+/** Typing aid for a dd/mm/yyyy box: keep digits only and insert the slashes. "08032026" -> "08/03/2026" */
+export function maskDmy(raw: string): string {
+  const d = raw.replace(/\D/g, "").slice(0, 8);
+  return d.length <= 2 ? d : d.length <= 4 ? `${d.slice(0, 2)}/${d.slice(2)}` : `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
+}
+/** "08/03/2026" -> "2026-03-08", or null unless it is a real calendar date. */
+export function parseDmy(text: string): string | null {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+  if (!m) return null;
+  const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (y < 1900 || y > 2100) return null;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return `${m[3]}-${m[2]}-${m[1]}`;
+}
+
+/** "2026-03-08" -> "08/03/2026" (day/month/year). */
 export function formatDmy(date: string): string {
   const [y, m, d] = date.split("-");
   return `${d}/${m}/${y}`;

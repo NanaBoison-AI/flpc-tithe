@@ -48,5 +48,16 @@ describe("dashboard + display time", () => {
     expect(summarizeMonth([r({}), r({ amount: 500 }), r({ memberId: "m2", paymentDate: "2026-03-02" }), r({ status: "voided", amount: 9999 })] as any, "2026-03-08"))
       .toEqual({ monthTotal: 2500, monthCount: 3, payers: 2, todayCount: 2, todayTotal: 1500 });
   });
-  it("formats in church tz", () => { expect(formatDateTime("2026-03-31T23:30:00Z", "Africa/Lagos")).toBe("01 Apr 2026, 00:30"); expect(formatDateTime(null)).toBe(""); });
+  it("formats in church tz", () => { expect(formatDateTime("2026-03-31T23:30:00Z", "Africa/Lagos")).toBe("01/04/2026, 00:30"); expect(formatDateTime(null)).toBe(""); });
+});
+
+import { maskDmy, parseDmy, monthLabel } from "@/lib/time";
+describe("dd/mm/yyyy input helpers", () => {
+  it("masks typing", () => { expect(maskDmy("0")).toBe("0"); expect(maskDmy("080")).toBe("08/0"); expect(maskDmy("08032026")).toBe("08/03/2026"); expect(maskDmy("08/03/20269999")).toBe("08/03/2026"); expect(maskDmy("ab12")).toBe("12"); expect(maskDmy("")).toBe(""); });
+  it("parses real dates only", () => {
+    expect(parseDmy("08/03/2026")).toBe("2026-03-08"); expect(parseDmy("29/02/2024")).toBe("2024-02-29");
+    for (const bad of ["31/02/2026", "29/02/2026", "00/01/2026", "01/13/2026", "1/1/2026", "08/03/26", "08/03/1800", "", "2026-03-08"]) expect(parseDmy(bad)).toBeNull();
+  });
+  it("round-trips with formatDmy", () => { expect(parseDmy(formatDmy("2026-12-31"))).toBe("2026-12-31"); });
+  it("monthLabel", () => { expect(monthLabel("2026-03")).toBe("March 2026"); });
 });

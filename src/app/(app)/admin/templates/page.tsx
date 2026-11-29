@@ -3,8 +3,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, useAuth } from "@/lib/auth/AuthProvider";
 import { useToast } from "@/components/Toast";
 import { PLACEHOLDERS, findUnknownPlaceholders, renderTemplate, smsStats } from "@/lib/sms/template";
-import { dateInTz } from "@/lib/time";
+import { dateInTz, monthLabel } from "@/lib/time";
 import { CAN_MANAGE_SMS } from "@/lib/auth/roles";
+import { MonthField } from "@/components/MonthField";
 
 interface Data { defaultTemplate: string; churchName: string; currency: string; templates: { month: string; body: string; updatedAt?: string }[] }
 
@@ -12,7 +13,8 @@ export default function TemplatesPage() {
   const { role } = useAuth();
   const toast = useToast();
   const [data, setData] = useState<Data | null>(null);
-  const [target, setTarget] = useState<string>(dateInTz(new Date()).slice(0, 7)); // YYYY-MM or "default"
+  const thisMonth = dateInTz(new Date()).slice(0, 7);
+  const [target, setTarget] = useState<string>(thisMonth); // YYYY-MM or "default"
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -47,10 +49,10 @@ export default function TemplatesPage() {
       <h1 className="text-xl font-bold">SMS templates</h1>
       <div className="card space-y-3">
         <div className="grid grid-cols-2 gap-3">
-          <div><label className="label" htmlFor="m">Month</label><input id="m" type="month" className="input" value={target === "default" ? "" : target} onChange={(e) => e.target.value && setTarget(e.target.value)} /></div>
+          <div><label className="label" htmlFor="m">Month</label><MonthField id="m" thisYear={Number(thisMonth.slice(0, 4))} value={target === "default" ? thisMonth : target} onChange={setTarget} /></div>
           <div className="flex items-end"><button className={target === "default" ? "btn w-full" : "btn-secondary w-full"} onClick={() => setTarget("default")}>Edit default template</button></div>
         </div>
-        <p className="text-sm text-slate-600">{target === "default" ? "Used when a month has no template of its own." : `Applies to tithes paid in ${target}. If you don't save one, the default is used.`}</p>
+        <p className="text-sm text-slate-600">{target === "default" ? "Used when a month has no template of its own." : `Applies to tithes paid in ${monthLabel(target)}. If you don't save one, the default is used.`}</p>
         <div><label className="label" htmlFor="b">Message</label><textarea id="b" rows={5} className="input py-2" value={body} onChange={(e) => setBody(e.target.value)} /></div>
         <div className="flex flex-wrap gap-1">{PLACEHOLDERS.map((p) => <button key={p} type="button" className="rounded-full border px-3 py-2 text-xs" onClick={() => setBody((b) => `${b}{${p}}`)}>{`{${p}}`}</button>)}</div>
         {unknown.length > 0 && <p role="alert" className="text-sm text-red-700">Unknown placeholder: {unknown.map((u) => `{${u}}`).join(", ")}</p>}
@@ -60,7 +62,7 @@ export default function TemplatesPage() {
       </div>
       {data && data.templates.length > 0 && (
         <div className="card"><h2 className="mb-2 font-semibold">Saved monthly templates</h2>
-          <ul className="divide-y">{data.templates.map((t) => <li key={t.month}><button className="min-h-12 w-full text-left" onClick={() => setTarget(t.month)}><span className="font-medium">{t.month}</span> <span className="text-sm text-slate-600">{t.body.slice(0, 70)}…</span></button></li>)}</ul></div>
+          <ul className="divide-y">{data.templates.map((t) => <li key={t.month}><button className="min-h-12 w-full text-left" onClick={() => setTarget(t.month)}><span className="font-medium">{monthLabel(t.month)}</span> <span className="text-sm text-slate-600">{t.body.slice(0, 70)}…</span></button></li>)}</ul></div>
       )}
     </div>
   );
