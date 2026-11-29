@@ -53,3 +53,9 @@ export function formatDateTime(iso: string | null | undefined, tz = DEFAULT_TZ):
   if (!iso) return "";
   return new Intl.DateTimeFormat("en-GB", { timeZone: tz, day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 }
+
+/** "2026-03-08" -> "08/03/2026" (day/month/year), used in SMS messages. */
+export function formatDmy(date: string): string {
+  const [y, m, d] = date.split("-");
+  return `${d}/${m}/${y}`;
+}

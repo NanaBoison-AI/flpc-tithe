@@ -9,7 +9,7 @@ import { setSmsProvider, type SmsProvider } from "@/lib/sms";
 import { createTithes } from "@/lib/tithes/service";
 import { sendAckForTithe, retryAllFailed } from "@/lib/sms/send";
 import { invalidateSettings } from "@/lib/settings";
-import { todayInTz } from "@/lib/time";
+import { todayInTz, formatDmy } from "@/lib/time";
 
 const staff = { uid: "u1", email: "rec@church.org", role: "recorder" as const };
 const today = todayInTz("Africa/Accra");
@@ -37,6 +37,7 @@ describe("record-tithe flow (mocked SMS provider)", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]).toMatchObject({ to: "233241234567", senderId: "FLPC" });
     expect(calls[0].message).toContain("Ama"); expect(calls[0].message).toContain("200.00");
+    expect(calls[0].message).toContain(`received on ${formatDmy(today)}`); expect(calls[0].message).not.toContain(today); // day/month/year, not year-month-day
     const t = fake.store("tithes").get(r.id!)!; expect(t.smsStatus).toBe("sent"); expect(t.smsLock).toBeNull();
     const log = fake.store("smsLogs").get(r.id!)!; expect(log).toMatchObject({ status: "sent", attempts: 1, providerMessageId: "P1" }); expect(log.messageText).toBe(calls[0].message);
   });

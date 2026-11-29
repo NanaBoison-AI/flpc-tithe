@@ -22,11 +22,19 @@ describe("time", () => {
 });
 describe("template", () => {
   const v = { fullName: "Ama Mensah", amount: 20000, totalThisMonth: 50000, currency: "GHS", paymentDate: "2026-03-08", churchName: "FLPC" };
-  it("renders", () => expect(renderTemplate("Hi {firstName}, {currency} {amount} on {date} ({month} {year}). Total {total_this_month}. {churchName}", v)).toBe("Hi Ama, GHS 200.00 on 2026-03-08 (March 2026). Total 500.00. FLPC"));
+  it("renders", () => expect(renderTemplate("Hi {firstName}, {currency} {amount} on {date} ({month} {year}). Total {total_this_month}. {churchName}", v)).toBe("Hi Ama, GHS 200.00 on 08/03/2026 (March 2026). Total 500.00. FLPC"));
   it("flags unknown", () => expect(findUnknownPlaceholders("{name} {foo} {bar}")).toEqual(["foo","bar"]));
   it("segments", () => { expect(smsStats("a".repeat(160)).segments).toBe(1); expect(smsStats("a".repeat(161)).segments).toBe(2); expect(smsStats("é".repeat(10)).encoding).toBe("GSM-7"); expect(smsStats("😀").encoding).toBe("Unicode"); expect(smsStats("a".repeat(71)+"😀").segments).toBe(2); });
 });
 import { dayStartUtc, dayEndUtc } from "@/lib/time";
+import { formatDmy } from "@/lib/time";
+describe("SMS date format", () => {
+  it("is day/month/year", () => { expect(formatDmy("2026-03-08")).toBe("08/03/2026"); expect(formatDmy("2026-12-31")).toBe("31/12/2026"); });
+  it("the {date} placeholder uses it, while {month} and {year} are unchanged", () => {
+    const out = renderTemplate("{date} | {month} | {year}", { fullName: "A B", amount: 100, totalThisMonth: 100, currency: "GHS", paymentDate: "2026-01-05", churchName: "C" });
+    expect(out).toBe("05/01/2026 | January | 2026");
+  });
+});
 describe("tz day bounds", () => {
   it("Accra = UTC", () => { expect(dayStartUtc("2026-03-01", "Africa/Accra").toISOString()).toBe("2026-03-01T00:00:00.000Z"); });
   it("Lagos (UTC+1)", () => { expect(dayStartUtc("2026-03-01", "Africa/Lagos").toISOString()).toBe("2026-02-28T23:00:00.000Z"); expect(dayEndUtc("2026-03-01", "Africa/Lagos").toISOString()).toBe("2026-03-01T23:00:00.000Z"); });

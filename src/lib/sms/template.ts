@@ -1,5 +1,5 @@
 import { formatAmount } from "@/lib/money";
-import { monthName } from "@/lib/time";
+import { monthName, formatDmy } from "@/lib/time";
 
 export const PLACEHOLDERS = ["name","firstName","amount","currency","date","month","year","churchName","total_this_month"] as const;
 
@@ -19,7 +19,7 @@ export function renderTemplate(body: string, v: TemplateVars): string {
     firstName: v.fullName.trim().split(/\s+/)[0] ?? "",
     amount: formatAmount(v.amount),
     currency: v.currency,
-    date: v.paymentDate,
+    date: formatDmy(v.paymentDate), // SMS shows day/month/year
     month: monthName(v.paymentDate.slice(0, 7)),
     year: v.paymentDate.slice(0, 4),
     churchName: v.churchName,
