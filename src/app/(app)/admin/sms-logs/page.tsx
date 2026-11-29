@@ -5,7 +5,6 @@ import { useToast } from "@/components/Toast";
 import { formatDateTime } from "@/lib/time";
 import { MemberPicker, type PickedMember } from "@/components/MemberPicker";
 import { CAN_MANAGE_SMS } from "@/lib/auth/roles";
-import { DateField } from "@/components/DateField";
 
 interface Log { id: string; titheId: string; phone: string; messageText: string; status: "sent" | "failed"; attempts: number; error?: string | null; createdAt?: string; sentAt?: string | null }
 
@@ -38,8 +37,8 @@ export default function SmsLogsPage() {
     <div className="space-y-4">
       <div className="flex items-center gap-2"><h1 className="mr-auto text-xl font-bold">SMS logs</h1><button className="btn" disabled={busy} onClick={retryAll}>{busy ? "Retrying…" : "Retry all failed"}</button></div>
       <div className="card grid gap-3 sm:grid-cols-4">
-        <div><label className="label" htmlFor="f">From</label><DateField id="f" value={from} onChange={setFrom} /></div>
-        <div><label className="label" htmlFor="t">To</label><DateField id="t" value={to} onChange={setTo} /></div>
+        <div><label className="label" htmlFor="f">From</label><input id="f" type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+        <div><label className="label" htmlFor="t">To</label><input id="t" type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></div>
         <div><label className="label" htmlFor="s">Status</label><select id="s" className="input" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All</option><option value="sent">Sent</option><option value="failed">Failed</option></select></div>
         <div><label className="label">Member</label><MemberPicker value={member} onChange={setMember} /></div>
       </div>

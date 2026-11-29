@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { MemberPicker, type PickedMember } from "@/components/MemberPicker";
 import { downloadExport } from "@/lib/download";
 import { presetRange, todayInTz, formatDmy } from "@/lib/time";
-import { DateField } from "@/components/DateField";
 
 type Kind = "period" | "member";
 type Format = "csv" | "xlsx" | "pdf";
@@ -99,8 +98,8 @@ export function ExportDialog({ onClose, tz, initial }: { onClose: () => void; tz
                     <button key={k} type="button" data-autofocus={k === preset ? "" : undefined} aria-pressed={preset === k} className={preset === k ? "btn" : "btn-secondary"} onClick={() => pick(k)}>{l}</button>))}
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-3">
-                  <div><label className="label" htmlFor="ex-from">From</label><DateField id="ex-from" max={today} value={range.from} onChange={(v) => { setPreset("custom"); setRange({ ...range, from: v }); }} /></div>
-                  <div><label className="label" htmlFor="ex-to">To</label><DateField id="ex-to" max={today} value={range.to} onChange={(v) => { setPreset("custom"); setRange({ ...range, to: v }); }} /></div>
+                  <div><label className="label" htmlFor="ex-from">From</label><input id="ex-from" type="date" className="input" max={today} value={range.from} onChange={(e) => { setPreset("custom"); setRange({ ...range, from: e.target.value }); }} /></div>
+                  <div><label className="label" htmlFor="ex-to">To</label><input id="ex-to" type="date" className="input" max={today} value={range.to} onChange={(e) => { setPreset("custom"); setRange({ ...range, to: e.target.value }); }} /></div>
                 </div>
               </div>
               {kind === "member" && <div><p className="label">Member</p><MemberPicker value={member} onChange={setMember} /></div>}

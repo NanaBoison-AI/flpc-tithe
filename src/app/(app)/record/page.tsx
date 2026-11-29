@@ -7,7 +7,6 @@ import { formatMoney, cediToPesewas } from "@/lib/money";
 import { todayInTz, formatDmy } from "@/lib/time";
 import { sendSmsFor } from "@/lib/sendSms";
 import { METHOD_LABEL, PAYMENT_METHODS } from "@/lib/tithes/schema";
-import { DateField } from "@/components/DateField";
 
 type Method = (typeof PAYMENT_METHODS)[number];
 interface Draft { key: string; member: PickedMember; amount: string; paymentDate: string; paymentMethod: Method; reference: string; note: string; notify: boolean; duplicate?: boolean }
@@ -33,8 +32,7 @@ export default function RecordPage() {
   const [dupWarn, setDupWarn] = useState(false);
 
   useEffect(() => { (async () => { const r = await apiFetch("/api/settings"); if (r.ok) { const s = await r.json(); setTz(s.timezone); setCurrency(s.defaultCurrency); } })(); }, []);
-  const [dateInit, setDateInit] = useState(false);
-  useEffect(() => { if (!dateInit) { setDate(today); setDateInit(true); } }, [today, dateInit]); // default to today once; never overwrite what is being typed
+  useEffect(() => { if (!date) setDate(today); }, [today, date]);
 
   const loadDay = useCallback(async () => {
     if (!date) return;
@@ -58,7 +56,6 @@ export default function RecordPage() {
   function currentDraft(): Draft | null {
     if (!member) { toast("error", "Choose a member"); return null; }
     try { cediToPesewas(amount); } catch { toast("error", "Enter a valid amount"); return null; }
-    if (!date) { toast("error", "Enter a valid payment date (dd/mm/yyyy)"); return null; }
     if (date > today) { toast("error", "Date cannot be in the future"); return null; }
     return { key: newKey(), member, amount, paymentDate: date, paymentMethod: method, reference, note, notify, duplicate: dupWarn };
   }
@@ -95,7 +92,7 @@ export default function RecordPage() {
         <div><label className="label">Member</label><MemberPicker value={member} onChange={setMember} allowCreate /></div>
         <div className="grid grid-cols-2 gap-3">
           <div><label className="label" htmlFor="amt">Amount ({currency})</label><input id="amt" className="input" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
-          <div><label className="label" htmlFor="dt">Payment date</label><DateField id="dt" max={today} value={date} onChange={setDate} /></div>
+          <div><label className="label" htmlFor="dt">Payment date</label><input id="dt" className="input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} /></div>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div><label className="label" htmlFor="pm">Method</label>

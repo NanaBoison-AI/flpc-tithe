@@ -1,5 +1,8 @@
 # Staff guide
 
+## Dates
+Everywhere the app shows or exports a date (lists, SMS messages, CSV, Excel and PDF files, the audit log) it is written **day/month/year**, for example 08/03/2026. The date pick-boxes you tap or type into follow your phone's or computer's own regional settings, which the app cannot change; if yours shows month first, change the region/language in your device settings.
+
 ## Signing in
 Open the app, enter your email and password, and tap **Sign in**. Forgot your password? Tap **Forgot password?** and follow the email. You are signed out automatically after 30 minutes without activity.
 

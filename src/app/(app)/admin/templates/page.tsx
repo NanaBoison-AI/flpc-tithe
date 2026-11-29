@@ -5,7 +5,6 @@ import { useToast } from "@/components/Toast";
 import { PLACEHOLDERS, findUnknownPlaceholders, renderTemplate, smsStats } from "@/lib/sms/template";
 import { dateInTz, monthLabel } from "@/lib/time";
 import { CAN_MANAGE_SMS } from "@/lib/auth/roles";
-import { MonthField } from "@/components/MonthField";
 
 interface Data { defaultTemplate: string; churchName: string; currency: string; templates: { month: string; body: string; updatedAt?: string }[] }
 
@@ -13,8 +12,7 @@ export default function TemplatesPage() {
   const { role } = useAuth();
   const toast = useToast();
   const [data, setData] = useState<Data | null>(null);
-  const thisMonth = dateInTz(new Date()).slice(0, 7);
-  const [target, setTarget] = useState<string>(thisMonth); // YYYY-MM or "default"
+  const [target, setTarget] = useState<string>(dateInTz(new Date()).slice(0, 7)); // YYYY-MM or "default"
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -49,7 +47,7 @@ export default function TemplatesPage() {
       <h1 className="text-xl font-bold">SMS templates</h1>
       <div className="card space-y-3">
         <div className="grid grid-cols-2 gap-3">
-          <div><label className="label" htmlFor="m">Month</label><MonthField id="m" thisYear={Number(thisMonth.slice(0, 4))} value={target === "default" ? thisMonth : target} onChange={setTarget} /></div>
+          <div><label className="label" htmlFor="m">Month</label><input id="m" type="month" className="input" value={target === "default" ? "" : target} onChange={(e) => e.target.value && setTarget(e.target.value)} /></div>
           <div className="flex items-end"><button className={target === "default" ? "btn w-full" : "btn-secondary w-full"} onClick={() => setTarget("default")}>Edit default template</button></div>
         </div>
         <p className="text-sm text-slate-600">{target === "default" ? "Used when a month has no template of its own." : `Applies to tithes paid in ${monthLabel(target)}. If you don't save one, the default is used.`}</p>

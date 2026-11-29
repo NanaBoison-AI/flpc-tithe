@@ -57,24 +57,9 @@ export function formatDateTime(iso: string | null | undefined, tz = DEFAULT_TZ):
 /** "2026-03" -> "March 2026" */
 export const monthLabel = (key: string) => `${monthName(key)} ${key.slice(0, 4)}`;
 
-/** Typing aid for a dd/mm/yyyy box: keep digits only and insert the slashes. "08032026" -> "08/03/2026" */
-export function maskDmy(raw: string): string {
-  const d = raw.replace(/\D/g, "").slice(0, 8);
-  return d.length <= 2 ? d : d.length <= 4 ? `${d.slice(0, 2)}/${d.slice(2)}` : `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
-}
-/** "08/03/2026" -> "2026-03-08", or null unless it is a real calendar date. */
-export function parseDmy(text: string): string | null {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
-  if (!m) return null;
-  const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  if (y < 1900 || y > 2100) return null;
-  const dt = new Date(Date.UTC(y, mo - 1, d));
-  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
-  return `${m[3]}-${m[2]}-${m[1]}`;
-}
-
 /** "2026-03-08" -> "08/03/2026" (day/month/year). */
-export function formatDmy(date: string): string {
+export function formatDmy(date: string | null | undefined): string {
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return date ?? ""; // never print "undefined/undefined"
   const [y, m, d] = date.split("-");
   return `${d}/${m}/${y}`;
 }
