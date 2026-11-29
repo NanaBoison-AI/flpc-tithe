@@ -2,8 +2,10 @@ import { PassThrough, Readable } from "stream";
 import ExcelJS from "exceljs";
 import type { Report, Col } from "./types";
 
-const fmt = (c: Col) => (c.type === "money" ? "#,##0.00" : undefined);
-const val = (c: Col, v: unknown) => (v === undefined || v === null ? "" : c.type === "money" ? Number(v) / 100 : c.type === "date" ? String(v) : typeof v === "string" && /^[=+\-@]/.test(v) ? `'${v}` : v);
+const fmt = (c: Col) => (c.type === "money" ? "#,##0.00" : c.type === "date" ? "dd/mm/yyyy" : undefined);
+// Real date cells (sortable, and shown day/month/year whatever the viewer's regional settings).
+const toDate = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const val = (c: Col, v: unknown) => (v === undefined || v === null ? "" : c.type === "money" ? Number(v) / 100 : c.type === "date" ? toDate(String(v)) : typeof v === "string" && /^[=+\-@]/.test(v) ? `'${v}` : v);
 
 /** Streams the workbook so large exports don't hold everything in memory. */
 export function toXlsx(rep: Report): ReadableStream<Uint8Array> {

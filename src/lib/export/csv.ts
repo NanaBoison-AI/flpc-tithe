@@ -1,3 +1,4 @@
+import { formatDmy } from "@/lib/time";
 import type { Report, Row, Col } from "./types";
 
 /** Neutralise spreadsheet formula injection in text cells. */
@@ -6,6 +7,7 @@ const esc = (v: string) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : 
 function cell(c: Col, v: unknown): string {
   if (v === undefined || v === null) return "";
   if (c.type === "money") return (Number(v) / 100).toFixed(2);
+  if (c.type === "date") return formatDmy(String(v)); // day/month/year
   return esc(safe(String(v)));
 }
 export const csvLine = (cols: Col[], r: Row) => cols.map((c) => cell(c, r[c.key])).join(",") + "\r\n";

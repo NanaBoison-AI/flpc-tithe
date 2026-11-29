@@ -1,10 +1,14 @@
 import { formatMoney } from "@/lib/money";
 import { METHOD_LABEL } from "@/lib/tithes/schema";
+import { formatDmy, monthName } from "@/lib/time";
 import type { TitheRow } from "@/lib/records/filters";
 import type { Report, Row, Col } from "./types";
 
 const methodLabel = (m: string) => (METHOD_LABEL as Record<string, string>)[m] ?? m;
 interface Common { churchName: string; currency: string; includeVoided: boolean; generatedOn: string }
+
+/** Human-readable dates in exports are day/month/year (filenames keep ISO so they sort). */
+const span = (from: string, to: string) => `${formatDmy(from)} to ${formatDmy(to)}`;
 
 async function* mapRows(src: AsyncIterable<TitheRow>, includeVoided: boolean, fn: (r: TitheRow) => Row): AsyncGenerator<Row> {
   for await (const r of src) { if (r.status === "voided" && !includeVoided) continue; yield fn(r); }
@@ -31,8 +35,8 @@ export function buildPeriodReport(src: AsyncIterable<TitheRow>, numbers: Map<str
     return { date: r.paymentDate, name: r.memberName, number: numbers.get(r.memberId) ?? "", phone: r.phone, amount: r.amount, method: methodLabel(r.method), reference: r.reference ?? "", by: r.recordedBy, status: isVoid ? "VOIDED" : "", _voided: isVoid };
   });
   return {
-    filename: `tithes_${p.from}_to_${p.to}`, title: "Tithe Records", subtitle: `${p.from} to ${p.to}`,
-    meta: [["Period", `${p.from} to ${p.to}`], ["Generated", p.generatedOn]], columns, rows, currency: p.currency, churchName: p.churchName,
+    filename: `tithes_${p.from}_to_${p.to}`, title: "Tithe Records", subtitle: span(p.from, p.to),
+    meta: [["Period", span(p.from, p.to)], ["Generated", formatDmy(p.generatedOn)]], columns, rows, currency: p.currency, churchName: p.churchName,
     after: () => ({
       summary: [["Number of payers", String(per.size)], ["Number of payments", String(count)], ...(p.includeVoided ? [["Voided entries (not counted)", String(voided)] as [string, string]] : []), ["Total amount", formatMoney(total, p.currency)]],
       tables: [{ title: "Per-member subtotals", columns: [{ key: "name", header: "Member", width: 30 }, { key: "number", header: "Member no.", width: 14 }, { key: "count", header: "Payments", width: 10 }, { key: "total", header: "Subtotal", type: "money", width: 16 }],
@@ -54,8 +58,8 @@ export function buildMemberReport(src: AsyncIterable<TitheRow>, m: { fullName: s
   });
   const slug = m.fullName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "member";
   return {
-    filename: `statement_${slug}_${p.from}_to_${p.to}`, title: "Tithe Statement", subtitle: `${p.from} to ${p.to}`, statement: true,
-    meta: [["Member", m.fullName], ...(m.memberNumber ? [["Member no.", m.memberNumber] as [string, string]] : []), ["Period", `${p.from} to ${p.to}`], ["Date issued", p.generatedOn]],
+    filename: `statement_${slug}_${p.from}_to_${p.to}`, title: "Tithe Statement", subtitle: span(p.from, p.to), statement: true,
+    meta: [["Member", m.fullName], ...(m.memberNumber ? [["Member no.", m.memberNumber] as [string, string]] : []), ["Period", span(p.from, p.to)], ["Date issued", formatDmy(p.generatedOn)]],
     columns, rows, currency: p.currency, churchName: p.churchName,
     after: () => ({ summary: [["Number of payments", String(count)], ["Total for period", formatMoney(total, p.currency)]] }),
   };
@@ -63,9 +67,10 @@ export function buildMemberReport(src: AsyncIterable<TitheRow>, m: { fullName: s
 
 /** Active members with no active tithe in the month. */
 export function buildUnpaidReport(members: { fullName: string; phone: string; memberNumber?: string }[], month: string, p: Common): Report {
+  const monthLabel = `${monthName(month)} ${month.slice(0, 4)}`;
   async function* gen(): AsyncGenerator<Row> { for (const m of members) yield { name: m.fullName, number: m.memberNumber ?? "", phone: m.phone }; }
   return {
-    filename: `not-paid_${month}`, title: "Members who have not paid", subtitle: month, meta: [["Month", month], ["Generated", p.generatedOn]],
+    filename: `not-paid_${month}`, title: "Members who have not paid", subtitle: monthLabel, meta: [["Month", monthLabel], ["Generated", formatDmy(p.generatedOn)]],
     columns: [{ key: "name", header: "Member name", width: 30 }, { key: "number", header: "Member no.", width: 14 }, { key: "phone", header: "Phone", width: 16 }],
     rows: gen(), currency: p.currency, churchName: p.churchName, after: () => ({ summary: [["Members not yet paid", String(members.length)]] }),
   };

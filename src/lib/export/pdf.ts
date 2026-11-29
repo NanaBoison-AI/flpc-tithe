@@ -1,6 +1,7 @@
 import { PassThrough, Readable } from "stream";
 import PDFDocument from "pdfkit";
 import { formatMoney } from "@/lib/money";
+import { formatDmy } from "@/lib/time";
 import type { Report, Col, Row } from "./types";
 
 // pdfkit's built-in fonts only cover Latin-1; map common Ghanaian letters and drop what can't be drawn.
@@ -26,7 +27,7 @@ export function toPdf(rep: Report): ReadableStream<Uint8Array> {
   doc.on("pageAdded", footer); footer();
 
   const W = () => doc.page.width - 80;
-  const cellText = (c: Col, r: Row) => (c.type === "money" ? (r[c.key] === undefined ? "" : formatMoney(Number(r[c.key]), rep.currency)) : pdfSafe(r[c.key]));
+  const cellText = (c: Col, r: Row) => (c.type === "money" ? (r[c.key] === undefined ? "" : formatMoney(Number(r[c.key]), rep.currency)) : c.type === "date" && r[c.key] ? formatDmy(String(r[c.key])) : pdfSafe(r[c.key]));
   const widths = (cols: Col[]) => { const t = cols.reduce((n, c) => n + (c.width ?? 14), 0); return cols.map((c) => ((c.width ?? 14) / t) * W()); };
 
   function headerRow(cols: Col[]) {

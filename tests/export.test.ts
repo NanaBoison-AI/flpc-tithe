@@ -17,7 +17,8 @@ describe("period export", () => {
   it("CSV: columns, decimal amounts, excludes voided from totals, neutralises formulas, has summary", async () => {
     const csv = (await read(toCsv(buildPeriodReport(src(), nums, { ...common, includeVoided: false, from: "2026-03-01", to: "2026-03-31" })))).toString("utf8");
     expect(csv).toContain("Date,Member name,Member no.,Phone,Amount,Method,Reference,Recorded by");
-    expect(csv).toContain("2026-03-08,Ama Mensah,A1,233241234567,50.50,Mobile money,MM1,rec@c.org");
+    expect(csv).toContain("08/03/2026,Ama Mensah,A1,233241234567,50.50,Mobile money,MM1,rec@c.org"); // day/month/year
+    expect(csv).not.toMatch(/2026-03-0\d,Ama/);
     expect(csv).toContain("\"'=HYPERLINK(\"\"x\"\")\"");
     expect(csv).toContain("Number of payers,2"); expect(csv).toContain("Total amount,GHS 350.50");
     expect(csv).toContain("Per-member subtotals");
@@ -31,6 +32,8 @@ describe("period export", () => {
     const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf as any);
     expect(wb.worksheets.map((w) => w.name)).toEqual(["Payments", "Summary", "Per-member subtotals"]);
     const ws = wb.getWorksheet("Payments")!; expect(ws.rowCount).toBe(4); expect(ws.getRow(3).getCell(5).value).toBe(50.5);
+    const d = ws.getRow(3).getCell(1); expect(d.value).toBeInstanceOf(Date); expect((d.value as Date).toISOString().slice(0, 10)).toBe("2026-03-08"); expect(d.numFmt).toBe("dd/mm/yyyy");
+    const sum = wb.getWorksheet("Summary")!; const text = sum.getSheetValues().flat().join(" "); expect(text).toContain("01/03/2026 to 31/03/2026"); expect(text).toContain("01/04/2026"); expect(text).not.toContain("2026-03-01");
     expect(wb.getWorksheet("Per-member subtotals")!.getRow(2).getCell(4).value).toBe(200);
   });
   it("PDF: produces a PDF", async () => {
@@ -52,7 +55,7 @@ describe("member statement", () => {
     const only = async function* () { yield data[0]; yield data[1]; };
     const rep = () => buildMemberReport(only(), { fullName: "Ama Mensah", phone: "233241234567", memberNumber: "A1" }, { ...common, includeVoided: false, from: "2026-03-01", to: "2026-03-31" });
     const csv = (await read(toCsv(rep()))).toString("utf8");
-    expect(csv).toContain("Total for period,GHS 150.50"); expect(mk().filename).toBe("statement_ama-mensah_2026-03-01_to_2026-03-31");
+    expect(csv).toContain("Total for period,GHS 150.50"); expect(csv).toContain("01/03/2026"); expect(csv).toContain("08/03/2026"); expect(mk().filename).toBe("statement_ama-mensah_2026-03-01_to_2026-03-31");
     const pdf = await read(toPdf(rep()));
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-"); expect((pdf.toString("latin1").match(/\/Type \/Page\b/g) ?? []).length).toBe(1);
     const wb = new ExcelJS.Workbook(); await wb.xlsx.load((await read(toXlsx(rep()))) as any); expect(wb.getWorksheet("Summary")).toBeTruthy();
