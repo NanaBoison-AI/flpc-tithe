@@ -34,7 +34,7 @@ export default function AuditPage() {
       {items === null ? <p className="text-slate-500">Loading…</p> : items.length === 0 ? <p className="card text-slate-600">No entries match.</p> : (
         <ul className="space-y-2">{items.map((e) => (
           <li key={e.id} className="card space-y-1">
-            <div className="flex flex-wrap items-center gap-2"><span className="rounded bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-900">{e.action.replace("_", " ")}</span><span className="text-sm">{e.by}</span><span className="ml-auto text-xs text-slate-500">{formatDateTime(e.at, tz)}</span></div>
+            <div className="flex flex-wrap items-center gap-2"><span className="rounded bg-brand-100 px-2 py-1 text-xs font-medium text-brand-900">{e.action.replace("_", " ")}</span><span className="text-sm">{e.by}</span><span className="ml-auto text-xs text-slate-500">{formatDateTime(e.at, tz)}</span></div>
             <p className="break-all text-sm text-slate-600">{e.target}</p>
             {Object.keys(e.details).length > 0 && <pre className="overflow-x-auto rounded bg-slate-100 p-2 text-xs">{JSON.stringify(e.details).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, "$3/$2/$1")}</pre>}
           </li>))}</ul>)}

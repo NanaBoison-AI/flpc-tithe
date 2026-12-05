@@ -58,7 +58,7 @@ export function ExportDialog({ onClose, tz, initial }: { onClose: () => void; tz
   const summary = [kind === "period" ? "All members who paid" : `Statement for ${member?.fullName ?? "…"}`, `${formatDmy(range.from)} to ${formatDmy(range.to)}`, FORMATS.find((f) => f.id === format)!.name, includeVoided ? "voided records included (marked)" : "voided records excluded"];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" onKeyDown={onKeyDown}>
+    <div className="!mt-0 fixed inset-0 z-50 flex items-end justify-center sm:items-center" onKeyDown={onKeyDown}>{/* !mt-0: a parent's space-y-* margin would otherwise push this full-screen layer down */}
       <div className="absolute inset-0 bg-black/50" aria-hidden="true" onClick={() => !working && onClose()} />
       <div ref={box} role="dialog" aria-modal="true" aria-labelledby="export-title" className="relative flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-white shadow-xl sm:max-w-lg sm:rounded-2xl">
         <div className="flex items-start justify-between gap-2 border-b p-4">
@@ -70,7 +70,7 @@ export function ExportDialog({ onClose, tz, initial }: { onClose: () => void; tz
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
-        {state !== "done" && <div className="flex gap-1 px-4 pt-3" aria-hidden="true">{STEPS.map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < step ? "bg-indigo-600" : "bg-slate-200"}`} />)}</div>}
+        {state !== "done" && <div className="flex gap-1 px-4 pt-3" aria-hidden="true">{STEPS.map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < step ? "bg-brand-600" : "bg-slate-200"}`} />)}</div>}
 
         <div className="overflow-y-auto p-4">
           {state === "done" ? (
@@ -84,7 +84,7 @@ export function ExportDialog({ onClose, tz, initial }: { onClose: () => void; tz
             <fieldset className="space-y-3">
               <legend className="mb-1 font-medium">What do you want to export?</legend>
               {([["period", "All members who paid", "Every payment in the period, with a summary and a subtotal for each member."], ["member", "One member's statement", "A statement for a single member: their name, the period, their payments and the total."]] as [Kind, string, string][]).map(([k, t, d]) => (
-                <label key={k} className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border p-3 ${kind === k ? "border-indigo-600 bg-indigo-50" : "border-slate-300"}`}>
+                <label key={k} className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border p-3 ${kind === k ? "border-brand-600 bg-brand-50" : "border-slate-300"}`}>
                   <input type="radio" name="kind" className="mt-1 h-5 w-5" checked={kind === k} onChange={() => setKind(k)} data-autofocus={kind === k ? "" : undefined} />
                   <span><span className="block font-medium">{t}</span><span className="block text-sm text-slate-600">{d}</span></span>
                 </label>))}
@@ -111,7 +111,7 @@ export function ExportDialog({ onClose, tz, initial }: { onClose: () => void; tz
               <fieldset className="space-y-2">
                 <legend className="mb-1 font-medium">Choose a file format</legend>
                 {FORMATS.map((f) => (
-                  <label key={f.id} className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border p-3 ${format === f.id ? "border-indigo-600 bg-indigo-50" : "border-slate-300"}`}>
+                  <label key={f.id} className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border p-3 ${format === f.id ? "border-brand-600 bg-brand-50" : "border-slate-300"}`}>
                     <input type="radio" name="format" className="mt-1 h-5 w-5" checked={format === f.id} onChange={() => setFormat(f.id)} data-autofocus={format === f.id ? "" : undefined} />
                     <span><span className="block font-medium">{f.name}</span><span className="block text-sm text-slate-600">{f.hint}</span></span>
                   </label>))}

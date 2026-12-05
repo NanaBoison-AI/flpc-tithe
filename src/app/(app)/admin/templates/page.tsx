@@ -46,7 +46,7 @@ export default function TemplatesPage() {
     <div className="space-y-4">
       <h1 className="text-xl font-bold">SMS templates</h1>
       <div className="card space-y-3">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div><label className="label" htmlFor="m">Month</label><input id="m" type="month" className="input" value={target === "default" ? "" : target} onChange={(e) => e.target.value && setTarget(e.target.value)} /></div>
           <div className="flex items-end"><button className={target === "default" ? "btn w-full" : "btn-secondary w-full"} onClick={() => setTarget("default")}>Edit default template</button></div>
         </div>

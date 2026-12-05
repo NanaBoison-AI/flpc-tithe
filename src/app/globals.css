@@ -2,12 +2,32 @@
 @tailwind components;
 @tailwind utilities;
 @layer components {
-  .btn { @apply inline-flex min-h-12 items-center justify-center rounded-lg bg-indigo-700 px-5 text-base font-semibold text-white active:bg-indigo-800 disabled:opacity-50; }
-  .btn-secondary { @apply inline-flex min-h-12 items-center justify-center rounded-lg border border-slate-300 bg-white px-5 text-base font-medium text-slate-800 disabled:opacity-50; }
-  .input { @apply min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base; }
-  .label { @apply mb-1 block text-sm font-medium text-slate-700; }
-  .card { @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm; }
+  .btn { @apply inline-flex min-h-12 items-center justify-center rounded-xl px-5 text-base font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50; background-image: linear-gradient(135deg, #e30613, #b8000c); box-shadow: 0 8px 20px rgba(184, 0, 12, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+  .btn:hover:not(:disabled) { filter: brightness(1.07); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn-secondary { @apply inline-flex min-h-12 items-center justify-center rounded-xl border bg-white/90 px-5 text-base font-medium text-slate-800 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50; border-color: rgba(184, 0, 12, 0.22); }
+  .input { @apply min-h-12 w-full rounded-xl border bg-white/90 px-3 text-base text-slate-900 transition; border-color: rgba(184, 0, 12, 0.2); }
+  .input:focus { outline: none; background: #fff; border-color: #e30613; box-shadow: 0 0 0 3px rgba(227, 6, 19, 0.24); }
+  .label { @apply mb-1 block text-sm font-medium text-slate-600; }
+  /* Cards are near-white glass without a blur filter, so long lists stay fast on phones. */
+  .card { @apply rounded-2xl p-4; background: rgba(255, 255, 255, 0.82); border: 1px solid rgba(255, 255, 255, 0.95); box-shadow: 0 10px 30px rgba(150, 0, 15, 0.1), 0 0 0 1px rgba(184, 0, 12, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.95); }
+  /* Frosted glass for the few big surfaces (menu bar, sidebar, dialogs). */
+  .glass { background: rgba(255, 255, 255, 0.72); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); }
+  /* The slide-in sidebar sits over page content, so it is almost opaque: nothing ghosts through the menu text. */
+  .glass-strong { background: rgba(255, 255, 255, 0.96); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%); }
 }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass { background: rgba(255, 255, 255, 0.95); } }
+
+/* Soft red light behind every signed-in screen (fixed, no blur filter, no animation: cheap on phones). */
+body { background-color: #fff4f3; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60vmax 50vmax at -10% -12%, rgba(255, 59, 71, 0.42), transparent 62%),
+    radial-gradient(50vmax 45vmax at 112% 38%, rgba(229, 16, 28, 0.24), transparent 62%),
+    radial-gradient(46vmax 40vmax at 28% 112%, rgba(255, 138, 146, 0.4), transparent 62%);
+}
+:focus-visible { outline: 2px solid #b8000c; outline-offset: 2px; }
 
 /* ---------- Sign-in screens: frosted glass over red light, church colours red and white ---------- */
 .auth-scene {

@@ -103,8 +103,8 @@ export default function RecordPage() {
         <label className="flex min-h-12 items-center gap-3"><input type="checkbox" className="h-6 w-6" checked={!notify} onChange={(e) => setNotify(!e.target.checked)} /> Don&apos;t send SMS (you can send it later)</label>
         {dupWarn && <p role="alert" className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">⚠ This member already has a tithe of the same amount on this date. You can still save it.</p>}
         <div className="flex flex-wrap gap-2">
-          <button className="btn flex-1" disabled={busy} onClick={saveNow}>{notify ? "Save & send SMS" : "Save"}</button>
-          <button className="btn-secondary flex-1" disabled={busy} onClick={addToBatch}>Add to batch</button>
+          <button className="btn min-w-[12rem] flex-1" disabled={busy} onClick={saveNow}>{notify ? "Save & send SMS" : "Save"}</button>
+          <button className="btn-secondary min-w-[12rem] flex-1" disabled={busy} onClick={addToBatch}>Add to batch</button>
         </div>
       </div>
 
@@ -130,10 +130,10 @@ export default function RecordPage() {
           <p className="font-semibold">{day ? `${day.count} · ${formatMoney(day.total, currency)}` : ""}</p></div>
         {day === null ? <p className="text-slate-500">Loading…</p> : day.items.length === 0 ? <p className="text-slate-600">No entries yet.</p> : (
           <ul className="divide-y">{day.items.map((i) => (
-            <li key={i.id} className={`flex items-center gap-2 py-2 ${i.status === "voided" ? "opacity-50 line-through" : ""}`}>
-              <div className="mr-auto min-w-0"><p className="truncate font-medium">{i.memberNameSnapshot}</p><p className="text-sm text-slate-600">{METHOD_LABEL[i.paymentMethod as Method] ?? i.paymentMethod}{i.reference ? ` · ${i.reference}` : ""}</p></div>
-              <p className="font-medium">{formatMoney(i.amount, i.currency)}</p>
-              {i.status === "active" && <span className={`rounded px-2 py-1 text-xs font-medium ${SMS_BADGE[i.smsStatus]}`}>SMS {i.smsStatus}</span>}
+            <li key={i.id} className={`flex flex-wrap items-center gap-x-2 gap-y-1 py-2 ${i.status === "voided" ? "opacity-50 line-through" : ""}`}>
+              <div className="mr-auto min-w-[8rem]"><p className="truncate font-medium">{i.memberNameSnapshot}</p><p className="text-sm text-slate-600">{METHOD_LABEL[i.paymentMethod as Method] ?? i.paymentMethod}{i.reference ? ` · ${i.reference}` : ""}</p></div>
+              <p className="whitespace-nowrap font-medium">{formatMoney(i.amount, i.currency)}</p>
+              {i.status === "active" && <span className={`whitespace-nowrap rounded px-2 py-1 text-xs font-medium ${SMS_BADGE[i.smsStatus]}`}>{i.smsStatus === "failed" && "⚠ "}SMS {i.smsStatus}</span>}
               {i.status === "active" && (i.smsStatus === "failed" || i.smsStatus === "pending") && <button className="btn-secondary" onClick={() => sendSms(i.id)}>Retry SMS</button>}
               {i.status === "active" && i.smsStatus === "skipped" && <button className="btn-secondary" onClick={() => sendSms(i.id)}>Send SMS</button>}
             </li>))}</ul>)}

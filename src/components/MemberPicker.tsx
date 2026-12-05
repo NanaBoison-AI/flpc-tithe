@@ -55,7 +55,7 @@ export function MemberPicker({ value, onChange, allowCreate = false }: { value: 
   );
 
   if (creating) return (
-    <div className="space-y-3 rounded-lg border border-indigo-300 bg-indigo-50 p-3">
+    <div className="space-y-3 rounded-lg border border-brand-300 bg-brand-50 p-3">
       <p className="font-semibold">Add new member</p>
       <div><label className="label" htmlFor="nm-name">Full name</label><input id="nm-name" className="input" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} autoFocus={!form.fullName} /></div>
       <div><label className="label" htmlFor="nm-phone">Phone</label><input id="nm-phone" className="input" inputMode="tel" placeholder="024 123 4567" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} autoFocus={!!form.fullName && !form.phone} /></div>
@@ -80,7 +80,7 @@ export function MemberPicker({ value, onChange, allowCreate = false }: { value: 
             </button></li>
           ))}
           {allowCreate && searched && (
-            <li><button type="button" className="block min-h-12 w-full border-t px-3 py-2 text-left font-medium text-indigo-700 hover:bg-indigo-50" onClick={startCreate}>
+            <li><button type="button" className="block min-h-12 w-full border-t px-3 py-2 text-left font-medium text-brand-700 hover:bg-brand-50" onClick={startCreate}>
               ＋ {opts.length === 0 ? `Add “${q.trim()}” as a new member` : "Not in the list? Add a new member"}
             </button></li>
           )}
