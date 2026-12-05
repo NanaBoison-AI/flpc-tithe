@@ -65,21 +65,24 @@ async function allMembers() {
   return list;
 }
 
-export async function searchMembers(q: string, status: "active" | "inactive" | "all", limit: number): Promise<MemberLite[]> {
+export async function searchMembers(q: string, status: "active" | "inactive" | "all", limit: number) {
   const term = q.trim().toLowerCase();
   const digits = term.replace(/\D/g, "");
   const list = await allMembers();
-  const out: MemberLite[] = [];
+  const counts = { active: 0, inactive: 0, total: list.length };
+  const members: MemberLite[] = [];
+  let matched = 0; // every match, even past `limit`, so the page can say "showing 50 of 120"
   for (const m of list) {
+    if (m.status === "active") counts.active++; else counts.inactive++;
     if (status !== "all" && m.status !== status) continue;
     if (term) {
       const hit = m.nameLower.includes(term) || (m.memberNumber ?? "").toLowerCase().includes(term) || (digits.length >= 3 && (m.phone.includes(digits) || m.phone.endsWith(digits.replace(/^0/, ""))));
       if (!hit) continue;
     }
-    const { nameLower: _n, ...pub } = m; out.push(pub);
-    if (out.length >= limit) break;
+    matched++;
+    if (members.length < limit) { const { nameLower: _n, ...pub } = m; members.push(pub); }
   }
-  return out;
+  return { members, matched, counts };
 }
 
 export async function existingKeys() {

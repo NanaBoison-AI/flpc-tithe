@@ -11,7 +11,7 @@ const query = z.object({ q: z.string().max(80).default(""), status: z.enum(["act
 
 export const GET = route(STAFF, async (req) => {
   const p = query.parse(Object.fromEntries(new URL(req.url).searchParams));
-  return NextResponse.json({ members: await searchMembers(p.q, p.status, p.limit) });
+  return NextResponse.json(await searchMembers(p.q, p.status, p.limit)); // { members, matched, counts }
 });
 
 // Recorders may ADD a member (e.g. someone new at the Record screen); editing, deactivating and importing stay admin-only.

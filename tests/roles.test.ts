@@ -26,6 +26,7 @@ import { GET as templates } from "@/app/api/templates/route";
 import { GET as balance } from "@/app/api/sms/balance/route";
 import { GET as records } from "@/app/api/records/route";
 import { GET as me } from "@/app/api/me/route";
+import { GET as listMembers } from "@/app/api/members/route";
 
 describe("permission sets", () => {
   it("finance: void + edit member, but no unpaid report", () => {
@@ -50,6 +51,20 @@ beforeEach(() => {
   for (const r of ["admin", "recorder", "finance"]) fake.store("users").set(r, { role: r });
   fake.store("members").set("m1", { fullName: "Ama Mensah", nameLower: "ama mensah", phone: "233241234567", status: "active" });
   fake.store("tithes").set("t1", { memberId: "m1", memberNameSnapshot: "Ama", phoneSnapshot: "233241234567", amount: 1000, currency: "GHS", paymentDate: "2026-03-01", paymentMethod: "cash", status: "active", smsStatus: "skipped" });
+});
+
+describe("member counts", () => {
+  it("returns active/inactive/total for the whole directory, and how many match beyond the page limit", async () => {
+    fake.store("members").set("m2", { fullName: "Kofi Old", nameLower: "kofi old", phone: "233201111111", status: "inactive" });
+    fake.store("members").set("m3", { fullName: "Esi Mensah", nameLower: "esi mensah", phone: "233501112222", status: "active" });
+    const all = await (await call(listMembers, "finance", { url: "http://x/api/members?status=all&limit=2" })).json();
+    expect(all.counts).toEqual({ active: 2, inactive: 1, total: 3 });
+    expect(all.matched).toBe(3); expect(all.members).toHaveLength(2); // 3 match, only 2 returned
+    const act = await (await call(listMembers, "recorder", { url: "http://x/api/members?status=active" })).json();
+    expect(act.matched).toBe(2); expect(act.counts.total).toBe(3); // counts ignore the filter
+    const q = await (await call(listMembers, "admin", { url: "http://x/api/members?status=all&q=mensah" })).json();
+    expect(q.matched).toBe(2); expect(q.counts.total).toBe(3);
+  });
 });
 
 describe("finance role, enforced on the server", () => {

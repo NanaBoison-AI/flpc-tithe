@@ -14,13 +14,14 @@ export default function MembersPage() {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<"active" | "inactive" | "all">("active");
   const [list, setList] = useState<Member[] | null>(null);
+  const [info, setInfo] = useState<{ matched: number; counts: { active: number; inactive: number; total: number } } | null>(null);
   const [editing, setEditing] = useState<{ id?: string } | null>(null);
   const [form, setForm] = useState(blank);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     const r = await apiFetch(`/api/members?${new URLSearchParams({ q, status, limit: "50" })}`);
-    if (r.ok) setList((await r.json()).members); else toast("error", "Could not load members");
+    if (r.ok) { const j = await r.json(); setList(j.members); setInfo({ matched: j.matched, counts: j.counts }); } else toast("error", "Could not load members");
   }, [q, status, toast]);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
 
@@ -54,12 +55,20 @@ export default function MembersPage() {
         {isAdmin && <Link href="/members/import" className="btn-secondary">Import CSV</Link>}
         {canEdit && <button className="btn" onClick={() => open()}>Add member</button>}
       </div>
-      <div className="flex gap-2">
-        <input className="input" placeholder="Search name, phone or member number" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search members" />
-        <select className="input w-auto" value={status} onChange={(e) => setStatus(e.target.value as typeof status)} aria-label="Status filter">
-          <option value="active">Active</option><option value="inactive">Inactive</option><option value="all">All</option>
-        </select>
+      <input className="input" placeholder="Search name, phone or member number" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search members" />
+      <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
+        {([["active", "Active", info?.counts.active], ["inactive", "Inactive", info?.counts.inactive], ["all", "All", info?.counts.total]] as const).map(([k, label, n]) => (
+          <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k)}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium ${status === k ? "border-brand-600 bg-brand-50 text-brand-800" : "bg-white/80 text-slate-700"}`}
+            style={status === k ? undefined : { borderColor: "rgba(184, 0, 12, 0.2)" }}>
+            {label} <span className="font-semibold tabular-nums">{n ?? "–"}</span>
+          </button>))}
       </div>
+      {list && info && (
+        <p className="text-sm text-slate-600" aria-live="polite">
+          {info.matched > list.length ? `Showing ${list.length} of ${info.matched} members` : `${info.matched} ${info.matched === 1 ? "member" : "members"}`}{q.trim() ? ` matching “${q.trim()}”` : ""}
+        </p>
+      )}
 
       {editing && canEdit && (
         <form onSubmit={save} className="card space-y-3">
