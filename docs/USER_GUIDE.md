@@ -31,7 +31,7 @@ The total for the day (count and amount) is shown above the list.
 - **Not paid:** the **Not paid** page lists active members with no payment in a chosen month (administrators and recorders; administrators can also export it).
 
 ## Members
-Everyone can search members and add a new one from the Record screen. Only administrators can edit and deactivate members, and import a list from a CSV file (columns: `name`, `phone`, optional `member number`). The import shows a preview first, flags problems row by row, and lets you download an error report. Duplicate phone numbers and member numbers are rejected.
+Everyone can search members and add a new one from the Record screen. Administrators and finance can also add, edit and deactivate members from the **Members** page. Only administrators can import a list from a CSV file (columns: `name`, `phone`, optional `member number`). The import shows a preview first, flags problems row by row, and lets you download an error report. Duplicate phone numbers and member numbers are rejected.
 
 ## Finance staff
 Finance accounts can do everything on the Record, Records and Members screens that a recorder can, plus: **edit a member** (name, phone, member number) and **deactivate or reactivate** them, **edit a record** (amount, date, method, reference, note) and **void a record** (a reason is required; the record is kept and clearly marked). Every change is logged in the audit trail. Finance accounts can also **export data**, and use **SMS templates** and **SMS logs** (see below). They do not see the Not paid, Audit log or Settings pages, and cannot import members.

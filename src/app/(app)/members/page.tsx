@@ -51,7 +51,8 @@ export default function MembersPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="mr-auto text-xl font-bold">Members</h1>
-        {isAdmin && <><Link href="/members/import" className="btn-secondary">Import CSV</Link><button className="btn" onClick={() => open()}>Add member</button></>}
+        {isAdmin && <Link href="/members/import" className="btn-secondary">Import CSV</Link>}
+        {canEdit && <button className="btn" onClick={() => open()}>Add member</button>}
       </div>
       <div className="flex gap-2">
         <input className="input" placeholder="Search name, phone or member number" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search members" />
