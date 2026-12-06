@@ -20,15 +20,16 @@ describe("time", () => {
   it("presets", () => { const now = new Date("2026-01-15T10:00:00Z"); expect(presetRange("last_month","Africa/Accra",now)).toEqual({ from: "2025-12-01", to: "2025-12-31" }); expect(presetRange("this_year","Africa/Accra",now).from).toBe("2026-01-01"); });
   it("future date", () => { const now = new Date("2026-01-15T10:00:00Z"); expect(isFutureDate("2026-01-16","Africa/Accra",now)).toBe(true); expect(isFutureDate("2026-01-15","Africa/Accra",now)).toBe(false); });
 });
-describe("template: {month} and {year} follow the tithe month(s)", () => {
+describe("template: {month} follows the tithe month(s); {year} and {date} follow the payment date", () => {
   const v = { fullName: "Ama Mensah", amount: 20000, totalThisMonth: 50000, currency: "GHS", paymentDate: "2026-01-05", churchName: "FLPC" };
   it("defaults to the payment date's month when no tithe month is given", () => expect(renderTemplate("{month} {year}", v)).toBe("January 2026"));
-  it("uses the tithe month, even when paid in a different month or year", () => {
-    expect(renderTemplate("{month} {year}", { ...v, titheMonths: ["2025-12"] })).toBe("December 2025");
+  it("{month} is the tithe month name only, even when paid in a different month or year", () => {
+    expect(renderTemplate("{month}", { ...v, titheMonths: ["2025-12"] })).toBe("December");
     expect(renderTemplate("{month}", { ...v, titheMonths: ["2026-01", "2026-02", "2026-03"] })).toBe("January, February and March");
   });
-  it("spanning years: months carry their year, {year} is the latest", () => {
-    expect(renderTemplate("{month}|{year}", { ...v, titheMonths: ["2025-12", "2026-01"] })).toBe("December 2025 and January 2026|2026");
+  it("{year} stays the payment date's year; the month never carries a year", () => {
+    expect(renderTemplate("{month} {year}", { ...v, titheMonths: ["2025-12"] })).toBe("December 2026");
+    expect(renderTemplate("{month}|{year}", { ...v, titheMonths: ["2025-12", "2026-01"] })).toBe("December and January|2026");
   });
   it("{date} is still the payment date", () => expect(renderTemplate("{date}", { ...v, titheMonths: ["2025-12"] })).toBe("05/01/2026"));
 });

@@ -23,15 +23,11 @@ const withYear = (k: string) => `${monthName(k)} ${k.slice(0, 4)}`;
 export const labelTitheMonths = (keys: readonly string[]) => normalizeMonths(keys).map(withYear).join(", ");
 
 /**
- * For the SMS {month} placeholder: "March", "January and February", "January, February and March".
- * When the months span more than one year each one carries its year ("December 2025 and January 2026").
+ * For the SMS {month} placeholder: month NAMES only, never a year.
+ * "March", "January and February", "January, February and March".
  */
 export function formatMonthList(keys: readonly string[]): string {
-  const ks = normalizeMonths(keys);
-  if (!ks.length) return "";
-  const multiYear = new Set(ks.map((k) => k.slice(0, 4))).size > 1;
-  const names = ks.map((k) => (multiYear ? withYear(k) : monthName(k)));
+  const names = [...new Set(normalizeMonths(keys).map((k) => monthName(k)))]; // same month in two years is named once
+  if (!names.length) return "";
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
-/** For the SMS {year} placeholder: the year of the (latest) tithe month. */
-export const yearOfMonths = (keys: readonly string[]) => normalizeMonths(keys).slice(-1)[0]?.slice(0, 4) ?? "";

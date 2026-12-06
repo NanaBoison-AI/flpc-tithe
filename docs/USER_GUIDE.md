@@ -42,7 +42,7 @@ Finance accounts can do everything on the Record, Records and Members screens th
 
 **Changing the monthly SMS message** (administrators and finance):
 1. Open **SMS templates** and choose the month (or tap *Edit default template* for the message used when a month has none).
-2. Type the message. Tap the placeholders to insert them: `{name}`, `{firstName}`, `{amount}`, `{currency}`, `{date}`, `{month}` (the tithe month(s) of the payment, e.g. March, or January, February and March), `{year}` (the year of the tithe month), `{churchName}`, `{total_this_month}` (the member's total for the month including this payment).
+2. Type the message. Tap the placeholders to insert them: `{name}`, `{firstName}`, `{amount}`, `{currency}`, `{date}`, `{month}` (the tithe month(s) of the payment, e.g. March, or January, February and March), `{year}` (the year of the payment date), `{churchName}`, `{total_this_month}` (the member's total for the month including this payment).
 3. Check the preview and the character counter. One SMS is 160 characters (70 if the message contains special characters). Longer messages cost more credits.
 4. Tap **Save template**. Unknown placeholders are rejected.
 

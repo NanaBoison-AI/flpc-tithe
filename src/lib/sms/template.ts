@@ -1,6 +1,6 @@
 import { formatAmount } from "@/lib/money";
 import { formatDmy } from "@/lib/time";
-import { formatMonthList, yearOfMonths } from "@/lib/tithes/months";
+import { formatMonthList } from "@/lib/tithes/months";
 
 export const PLACEHOLDERS = ["name","firstName","amount","currency","date","month","year","churchName","total_this_month"] as const;
 
@@ -25,7 +25,7 @@ export function renderTemplate(body: string, v: TemplateVars): string {
     currency: v.currency,
     date: formatDmy(v.paymentDate), // SMS shows day/month/year
     month: formatMonthList(months), // the tithe month(s), not the payment date
-    year: yearOfMonths(months),
+    year: v.paymentDate.slice(0, 4), // the payment date's year (only {month} follows the tithe month)
     churchName: v.churchName,
     total_this_month: formatAmount(v.totalThisMonth),
   };
