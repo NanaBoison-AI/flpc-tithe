@@ -56,7 +56,7 @@ const METHODS = ["cash", "mobile_money", "bank", "cheque", "other"];
       if (day > today) continue;
       await db.collection("tithes").add({
         memberId: m.id, memberNameSnapshot: m.fullName, phoneSnapshot: m.phone, amount: (5 + (i % 6) * 5) * 10000 / 10, currency: "GHS",
-        paymentDate: ymd(day), paymentMethod: METHODS[i % METHODS.length], ...(i % 2 ? { reference: `REF${1000 + n}` } : {}),
+        paymentDate: ymd(day), titheMonths: ymd(day).slice(0, 7), paymentMethod: METHODS[i % METHODS.length], ...(i % 2 ? { reference: `REF${1000 + n}` } : {}),
         recordedBy: { uid: "seed", email: "seed@example.com" }, createdAt: now, status: "active", smsStatus: "skipped", smsLogId: null,
       });
       n++;

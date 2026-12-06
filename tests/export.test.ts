@@ -6,7 +6,7 @@ import { toXlsx } from "@/lib/export/xlsx";
 import { toPdf, pdfSafe } from "@/lib/export/pdf";
 import { recordFilters, rowMatches, type TitheRow } from "@/lib/records/filters";
 
-const row = (o: Partial<TitheRow>): TitheRow => ({ id: "x", paymentDate: "2026-03-01", memberId: "m1", memberName: "Ama Mensah", phone: "233241234567", amount: 10000, currency: "GHS", method: "cash", status: "active", smsStatus: "sent", recordedBy: "rec@c.org", ...o });
+const row = (o: Partial<TitheRow>): TitheRow => ({ id: "x", paymentDate: "2026-03-01", titheMonths: "2026-03", memberId: "m1", memberName: "Ama Mensah", phone: "233241234567", amount: 10000, currency: "GHS", method: "cash", status: "active", smsStatus: "sent", recordedBy: "rec@c.org", ...o });
 const data = [row({}), row({ id: "2", paymentDate: "2026-03-08", amount: 5050, method: "mobile_money", reference: "MM1" }), row({ id: "3", memberId: "m2", memberName: "=HYPERLINK(\"x\")", amount: 20000 }), row({ id: "4", amount: 99999, status: "voided" })];
 async function* src() { for (const r of data) yield r; }
 const common = { churchName: "FLPC", currency: "GHS", generatedOn: "2026-04-01" };
@@ -16,12 +16,20 @@ const read = async (s: ReadableStream<Uint8Array>) => Buffer.concat(await (async
 describe("period export", () => {
   it("CSV: columns, decimal amounts, excludes voided from totals, neutralises formulas, has summary", async () => {
     const csv = (await read(toCsv(buildPeriodReport(src(), nums, { ...common, includeVoided: false, from: "2026-03-01", to: "2026-03-31" })))).toString("utf8");
-    expect(csv).toContain("Date,Member name,Member no.,Phone,Amount,Method,Reference,Recorded by");
-    expect(csv).toContain("08/03/2026,Ama Mensah,A1,233241234567,50.50,Mobile money,MM1,rec@c.org"); // day/month/year
+    expect(csv).toContain("Date,Tithe month,Member name,Member no.,Phone,Amount,Method,Reference,Recorded by");
+    expect(csv).toContain("08/03/2026,March 2026,Ama Mensah,A1,233241234567,50.50,Mobile money,MM1,rec@c.org"); // day/month/year, then the tithe month
     expect(csv).not.toMatch(/2026-03-0\d,Ama/);
     expect(csv).toContain("\"'=HYPERLINK(\"\"x\"\")\"");
     expect(csv).toContain("Number of payers,2"); expect(csv).toContain("Total amount,GHS 350.50");
     expect(csv).toContain("Per-member subtotals");
+  });
+  it("shows several tithe months in one cell, in the period export and the member statement", async () => {
+    async function* multi() { yield row({ titheMonths: "2026-01,2026-02", amount: 30000 }); }
+    const period = (await read(toCsv(buildPeriodReport(multi(), nums, { ...common, includeVoided: false, from: "2026-01-01", to: "2026-03-31" })))).toString("utf8");
+    expect(period).toContain('"January 2026, February 2026"');
+    async function* multi2() { yield row({ titheMonths: "2025-12,2026-01" }); }
+    const stmt = (await read(toCsv(buildMemberReport(multi2(), { fullName: "Ama Mensah", phone: "1" }, { ...common, includeVoided: false, from: "2026-01-01", to: "2026-03-31" })))).toString("utf8");
+    expect(stmt).toContain("Date,Tithe month,Method,Reference,Amount"); expect(stmt).toContain('"December 2025, January 2026"');
   });
   it("marks voided rows when included but never counts them", async () => {
     const csv = (await read(toCsv(buildPeriodReport(src(), nums, { ...common, includeVoided: true, from: "2026-03-01", to: "2026-03-31" })))).toString("utf8");
@@ -31,7 +39,7 @@ describe("period export", () => {
     const buf = await read(toXlsx(buildPeriodReport(src(), nums, { ...common, includeVoided: false, from: "2026-03-01", to: "2026-03-31" })));
     const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf as any);
     expect(wb.worksheets.map((w) => w.name)).toEqual(["Payments", "Summary", "Per-member subtotals"]);
-    const ws = wb.getWorksheet("Payments")!; expect(ws.rowCount).toBe(4); expect(ws.getRow(3).getCell(5).value).toBe(50.5);
+    const ws = wb.getWorksheet("Payments")!; expect(ws.rowCount).toBe(4); expect(ws.getRow(3).getCell(6).value).toBe(50.5); expect(ws.getRow(3).getCell(2).value).toBe("March 2026");
     const d = ws.getRow(3).getCell(1); expect(d.value).toBeInstanceOf(Date); expect((d.value as Date).toISOString().slice(0, 10)).toBe("2026-03-08"); expect(d.numFmt).toBe("dd/mm/yyyy");
     const sum = wb.getWorksheet("Summary")!; const text = sum.getSheetValues().flat().join(" "); expect(text).toContain("01/03/2026 to 31/03/2026"); expect(text).toContain("01/04/2026"); expect(text).not.toContain("2026-03-01");
     expect(wb.getWorksheet("Per-member subtotals")!.getRow(2).getCell(4).value).toBe(200);

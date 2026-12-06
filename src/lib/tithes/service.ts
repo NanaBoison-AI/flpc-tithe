@@ -4,6 +4,7 @@ import { HttpError, type Staff } from "@/lib/auth/server";
 import { getSettings } from "@/lib/settings";
 import { isFutureDate } from "@/lib/time";
 import type { TitheEntry } from "./schema";
+import { serializeTitheMonths, titheMonthsOf } from "./months";
 
 const tithes = () => adminDb().collection("tithes");
 
@@ -16,7 +17,7 @@ export interface TitheDoc {
 }
 
 const toApi = (id: string, d: FirebaseFirestore.DocumentData) => ({
-  ...d, id, createdAt: d.createdAt?.toDate?.().toISOString() ?? null, voidedAt: d.voidedAt?.toDate?.().toISOString() ?? null,
+  ...d, id, titheMonths: serializeTitheMonths(titheMonthsOf(d.paymentDate, d.titheMonths)), createdAt: d.createdAt?.toDate?.().toISOString() ?? null, voidedAt: d.voidedAt?.toDate?.().toISOString() ?? null,
 });
 
 export interface CreateResult { clientKey: string; ok: boolean; id?: string; duplicateOfExisting?: boolean; error?: string; notify?: boolean }
@@ -36,7 +37,7 @@ export async function createTithes(staff: Staff, entries: TitheEntry[]): Promise
       const ref = tithes().doc(e.clientKey);
       const doc = {
         memberId: e.memberId, memberNameSnapshot: m.fullName, phoneSnapshot: m.phone,
-        amount: e.amount, currency: s.defaultCurrency, paymentDate: e.paymentDate, paymentMethod: e.paymentMethod,
+        amount: e.amount, currency: s.defaultCurrency, paymentDate: e.paymentDate, titheMonths: serializeTitheMonths(e.titheMonths), paymentMethod: e.paymentMethod,
         ...(e.reference ? { reference: e.reference } : {}), ...(e.note ? { note: e.note } : {}),
         recordedBy: { uid: staff.uid, email: staff.email }, createdAt: new Date(), status: "active",
         smsStatus: e.notify ? "pending" : "skipped", smsLogId: null,
@@ -77,9 +78,9 @@ export async function editTithe(staff: Staff, id: string, patch: Record<string, 
   if (!snap.exists) throw new HttpError(404, "Record not found");
   const before = snap.data()!;
   if (before.status !== "active") throw new HttpError(409, "Voided records cannot be edited");
-  const clean = Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, v === "" ? null : v]));
+  const clean = Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, k === "titheMonths" && Array.isArray(v) ? serializeTitheMonths(v) : v === "" ? null : v]));
   await ref.update({ ...clean, updatedAt: new Date(), updatedBy: { uid: staff.uid, email: staff.email } });
-  const changes = Object.fromEntries(Object.keys(patch).map((k) => [k, { from: before[k] ?? null, to: clean[k] ?? null }]));
+  const changes = Object.fromEntries(Object.keys(patch).map((k) => [k, { from: k === "titheMonths" ? serializeTitheMonths(titheMonthsOf(before.paymentDate, before.titheMonths)) : (before[k] ?? null), to: clean[k] ?? null }]));
   return changes;
 }
 

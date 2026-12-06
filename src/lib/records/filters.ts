@@ -13,7 +13,7 @@ export const recordFilters = z.object({
 export type RecordFilters = z.infer<typeof recordFilters>;
 
 export interface TitheRow {
-  id: string; paymentDate: string; memberId: string; memberName: string; phone: string; amount: number; currency: string;
+  id: string; paymentDate: string; titheMonths: string; memberId: string; memberName: string; phone: string; amount: number; currency: string;
   method: string; reference?: string; note?: string; status: "active" | "voided"; smsStatus: string; recordedBy: string; voidReason?: string;
 }
 

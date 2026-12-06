@@ -2,10 +2,11 @@ import "server-only";
 import { FieldPath } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase/admin";
 import { rowMatches, type RecordFilters, type TitheRow } from "./filters";
+import { serializeTitheMonths, titheMonthsOf } from "@/lib/tithes/months";
 
 const PAGE = 500;
 export const toRow = (id: string, d: FirebaseFirestore.DocumentData): TitheRow => ({
-  id, paymentDate: d.paymentDate, memberId: d.memberId, memberName: d.memberNameSnapshot, phone: d.phoneSnapshot, amount: d.amount,
+  id, paymentDate: d.paymentDate, titheMonths: serializeTitheMonths(titheMonthsOf(d.paymentDate, d.titheMonths)), memberId: d.memberId, memberName: d.memberNameSnapshot, phone: d.phoneSnapshot, amount: d.amount,
   currency: d.currency ?? "GHS", method: d.paymentMethod, reference: d.reference ?? undefined, note: d.note ?? undefined,
   status: d.status, smsStatus: d.smsStatus, recordedBy: d.recordedBy?.email ?? "", voidReason: d.voidReason ?? undefined,
 });

@@ -9,7 +9,7 @@ import { setSmsProvider, type SmsProvider } from "@/lib/sms";
 import { createTithes } from "@/lib/tithes/service";
 import { sendAckForTithe, retryAllFailed } from "@/lib/sms/send";
 import { invalidateSettings } from "@/lib/settings";
-import { todayInTz, formatDmy } from "@/lib/time";
+import { todayInTz, formatDmy, monthName } from "@/lib/time";
 
 const staff = { uid: "u1", email: "rec@church.org", role: "recorder" as const };
 const today = todayInTz("Africa/Accra");
@@ -20,7 +20,7 @@ const provider: SmsProvider = {
   send: async (i) => { calls.push(i); await new Promise((r) => setTimeout(r, 5)); return nextOk ? { ok: true, response: { status: "success", code: "2000" }, providerMessageId: "P1" } : { ok: false, response: { status: "error" }, error: "Insufficient balance" }; },
   balance: async () => ({ balance: 100 }),
 };
-const entry = (o: Record<string, unknown> = {}) => ({ clientKey: "k".repeat(20) + Math.random().toString(36).slice(2, 8), memberId: "m1", amount: 20000, paymentDate: today, paymentMethod: "cash" as const, reference: undefined, note: undefined, notify: true, ...o });
+const entry = (o: Record<string, unknown> = {}) => ({ clientKey: "k".repeat(20) + Math.random().toString(36).slice(2, 8), memberId: "m1", amount: 20000, paymentDate: today, titheMonths: [today.slice(0, 7)], paymentMethod: "cash" as const, reference: undefined, note: undefined, notify: true, ...o });
 
 beforeEach(() => {
   fake = createFakeDb(); calls = []; nextOk = true; invalidateSettings(); setSmsProvider(provider);
@@ -107,6 +107,28 @@ describe("record-tithe flow (mocked SMS provider)", () => {
     fake.store("tithes").get(r.id!)!.status = "voided";
     await expect(sendAckForTithe(r.id!, { sendSkipped: true })).rejects.toMatchObject({ status: 409 });
     expect(calls).toHaveLength(0);
+  });
+
+  it("stores the tithe months as ONE sorted string", async () => {
+    const [r] = await createTithes(staff, [entry({ titheMonths: ["2026-02", "2026-01", "2026-02"] })]);
+    expect(fake.store("tithes").get(r.id!)!.titheMonths).toBe("2026-01,2026-02");
+  });
+
+  it("SMS {month} follows the TITHE month(s), not the payment date", async () => {
+    const prev = new Date(); prev.setUTCMonth(prev.getUTCMonth() - 1, 1); const prevKey = prev.toISOString().slice(0, 7);
+    const [a] = await createTithes(staff, [entry({ titheMonths: [prevKey] })]);       // paid this month, for LAST month
+    await sendAckForTithe(a.id!);
+    expect(calls[0].message).toContain(`Total for ${monthName(prevKey)}:`);
+    expect(calls[0].message).not.toContain(`Total for ${monthName(today.slice(0, 7))}:`);
+    const [b] = await createTithes(staff, [entry({ titheMonths: ["2026-01", "2026-02", "2026-03"] })]);
+    await sendAckForTithe(b.id!);
+    expect(calls[1].message).toContain("Total for January, February and March:");
+  });
+
+  it("a record saved before this field existed still reads as its payment month", async () => {
+    fake.store("tithes").set("legacy", { memberId: "m1", memberNameSnapshot: "Ama Mensah", phoneSnapshot: "233241234567", amount: 10000, currency: "GHS", paymentDate: "2026-03-08", paymentMethod: "cash", status: "active", smsStatus: "pending", smsLogId: null, createdAt: new Date() });
+    await sendAckForTithe("legacy");
+    expect(calls[0].message).toContain("Total for March:");
   });
 
   it("rejects future dates, inactive and unknown members; other entries still save", async () => {

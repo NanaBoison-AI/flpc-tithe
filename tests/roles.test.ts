@@ -27,6 +27,7 @@ import { GET as balance } from "@/app/api/sms/balance/route";
 import { GET as records } from "@/app/api/records/route";
 import { GET as me } from "@/app/api/me/route";
 import { GET as listMembers } from "@/app/api/members/route";
+import { POST as saveTithes } from "@/app/api/tithes/route";
 
 describe("permission sets", () => {
   it("finance: void + edit member, but no unpaid report", () => {
@@ -51,6 +52,31 @@ beforeEach(() => {
   for (const r of ["admin", "recorder", "finance"]) fake.store("users").set(r, { role: r });
   fake.store("members").set("m1", { fullName: "Ama Mensah", nameLower: "ama mensah", phone: "233241234567", status: "active" });
   fake.store("tithes").set("t1", { memberId: "m1", memberNameSnapshot: "Ama", phoneSnapshot: "233241234567", amount: 1000, currency: "GHS", paymentDate: "2026-03-01", paymentMethod: "cash", status: "active", smsStatus: "skipped" });
+});
+
+describe("tithe month through the real API", () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const entry = (o: Record<string, unknown> = {}) => ({ clientKey: "k".repeat(20) + Math.random().toString(36).slice(2, 8), memberId: "m1", amount: "100", paymentDate: today, paymentMethod: "cash", notify: false, ...o });
+  it("is required: a save without it is refused and nothing is stored", async () => {
+    const r = await call(saveTithes, "recorder", { method: "POST", body: { entries: [entry()] } });
+    expect(r.status).toBe(400); expect(JSON.stringify(await r.json())).toContain("tithe");
+    const r2 = await call(saveTithes, "recorder", { method: "POST", body: { entries: [entry({ titheMonths: [] })] } });
+    expect(r2.status).toBe(400);
+    expect([...fake.store("tithes").keys()]).toEqual(["t1"]); // only the seeded record
+  });
+  it("is saved as one string, sorted", async () => {
+    const r = await call(saveTithes, "recorder", { method: "POST", body: { entries: [entry({ titheMonths: ["2026-02", "2026-01"] })] } });
+    expect(r.status).toBe(200);
+    const saved = [...fake.store("tithes").values()].find((x) => x.titheMonths);
+    expect(saved?.titheMonths).toBe("2026-01,2026-02");
+  });
+  it("finance can change it on an existing record, and the change is audited (old record = its payment month)", async () => {
+    const r = await call(editTithe, "finance", { method: "PATCH", id: "t1", body: { titheMonths: ["2026-02", "2026-03"] } });
+    expect(r.status).toBe(200); expect(fake.store("tithes").get("t1")!.titheMonths).toBe("2026-02,2026-03");
+    const a = [...fake.store("auditLogs").values()].find((x) => x.action === "edit");
+    expect(a?.details.changes.titheMonths).toEqual({ from: "2026-03", to: "2026-02,2026-03" });
+    expect((await call(editTithe, "finance", { method: "PATCH", id: "t1", body: { titheMonths: [] } })).status).toBe(400);
+  });
 });
 
 describe("member counts", () => {

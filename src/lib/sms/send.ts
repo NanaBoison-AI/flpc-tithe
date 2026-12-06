@@ -4,6 +4,7 @@ import { HttpError } from "@/lib/auth/server";
 import { getSettings } from "@/lib/settings";
 import { monthKey, monthRange } from "@/lib/time";
 import { composeAck } from "./compose";
+import { titheMonthsOf } from "@/lib/tithes/months";
 import { sendSms } from "./index";
 
 const LOCK_MS = 120_000;
@@ -46,7 +47,7 @@ export async function sendAckForTithe(titheId: string, opts: { sendSkipped?: boo
     const total = monthTithes.docs.filter((d) => d.data().status === "active").reduce((n, d) => n + d.data().amount, 0);
     text = composeAck({
       monthTemplate: tplSnap.exists ? tplSnap.data()!.body : null, defaultTemplate: s.defaultTemplate, churchName: s.churchName, currency: t.currency,
-      fullName: t.memberNameSnapshot, amount: t.amount, paymentDate: t.paymentDate, totalThisMonth: total,
+      fullName: t.memberNameSnapshot, amount: t.amount, paymentDate: t.paymentDate, totalThisMonth: total, titheMonths: titheMonthsOf(t.paymentDate, t.titheMonths),
     }).text;
     if (!s.senderId || s.senderId.length > 11) { error = "Sender ID is missing or longer than 11 characters"; }
     else {

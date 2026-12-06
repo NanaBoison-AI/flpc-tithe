@@ -1,9 +1,11 @@
 import { formatMoney } from "@/lib/money";
 import { METHOD_LABEL } from "@/lib/tithes/schema";
 import { formatDmy, monthName } from "@/lib/time";
+import { labelTitheMonths, parseTitheMonths } from "@/lib/tithes/months";
 import type { TitheRow } from "@/lib/records/filters";
 import type { Report, Row, Col } from "./types";
 
+const monthsLabel = (r: TitheRow) => labelTitheMonths(parseTitheMonths(r.titheMonths));
 const methodLabel = (m: string) => (METHOD_LABEL as Record<string, string>)[m] ?? m;
 interface Common { churchName: string; currency: string; includeVoided: boolean; generatedOn: string }
 
@@ -19,7 +21,7 @@ export function buildPeriodReport(src: AsyncIterable<TitheRow>, numbers: Map<str
   const per = new Map<string, { name: string; number: string; count: number; total: number }>();
   let total = 0, count = 0, voided = 0;
   const columns: Col[] = [
-    { key: "date", header: "Date", type: "date", width: 12 }, { key: "name", header: "Member name", width: 26 }, { key: "number", header: "Member no.", width: 12 },
+    { key: "date", header: "Date", type: "date", width: 12 }, { key: "months", header: "Tithe month", width: 18 }, { key: "name", header: "Member name", width: 24 }, { key: "number", header: "Member no.", width: 12 },
     { key: "phone", header: "Phone", width: 15 }, { key: "amount", header: "Amount", type: "money", width: 14 }, { key: "method", header: "Method", width: 14 },
     { key: "reference", header: "Reference", width: 16 }, { key: "by", header: "Recorded by", width: 24 },
     ...(p.includeVoided ? [{ key: "status", header: "Status", width: 10 } as Col] : []),
@@ -32,7 +34,7 @@ export function buildPeriodReport(src: AsyncIterable<TitheRow>, numbers: Map<str
       const e = per.get(r.memberId) ?? { name: r.memberName, number: numbers.get(r.memberId) ?? "", count: 0, total: 0 };
       e.count++; e.total += r.amount; per.set(r.memberId, e);
     }
-    return { date: r.paymentDate, name: r.memberName, number: numbers.get(r.memberId) ?? "", phone: r.phone, amount: r.amount, method: methodLabel(r.method), reference: r.reference ?? "", by: r.recordedBy, status: isVoid ? "VOIDED" : "", _voided: isVoid };
+    return { date: r.paymentDate, months: monthsLabel(r), name: r.memberName, number: numbers.get(r.memberId) ?? "", phone: r.phone, amount: r.amount, method: methodLabel(r.method), reference: r.reference ?? "", by: r.recordedBy, status: isVoid ? "VOIDED" : "", _voided: isVoid };
   });
   return {
     filename: `tithes_${p.from}_to_${p.to}`, title: "Tithe Records", subtitle: span(p.from, p.to),
@@ -49,12 +51,12 @@ export function buildPeriodReport(src: AsyncIterable<TitheRow>, numbers: Map<str
 export function buildMemberReport(src: AsyncIterable<TitheRow>, m: { fullName: string; phone: string; memberNumber?: string }, p: Common & { from: string; to: string }): Report {
   let total = 0, count = 0;
   const columns: Col[] = [
-    { key: "date", header: "Date", type: "date", width: 14 }, { key: "method", header: "Method", width: 16 }, { key: "reference", header: "Reference", width: 22 },
+    { key: "date", header: "Date", type: "date", width: 13 }, { key: "months", header: "Tithe month", width: 22 }, { key: "method", header: "Method", width: 14 }, { key: "reference", header: "Reference", width: 22 },
     { key: "amount", header: "Amount", type: "money", width: 16 }, ...(p.includeVoided ? [{ key: "status", header: "Status", width: 10 } as Col] : []),
   ];
   const rows = mapRows(src, p.includeVoided, (r) => {
     const v = r.status === "voided"; if (!v) { total += r.amount; count++; }
-    return { date: r.paymentDate, method: methodLabel(r.method), reference: r.reference ?? "", amount: r.amount, status: v ? "VOIDED" : "", _voided: v };
+    return { date: r.paymentDate, months: monthsLabel(r), method: methodLabel(r.method), reference: r.reference ?? "", amount: r.amount, status: v ? "VOIDED" : "", _voided: v };
   });
   const slug = m.fullName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "member";
   return {

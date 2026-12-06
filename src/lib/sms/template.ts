@@ -1,5 +1,6 @@
 import { formatAmount } from "@/lib/money";
-import { monthName, formatDmy } from "@/lib/time";
+import { formatDmy } from "@/lib/time";
+import { formatMonthList, yearOfMonths } from "@/lib/tithes/months";
 
 export const PLACEHOLDERS = ["name","firstName","amount","currency","date","month","year","churchName","total_this_month"] as const;
 
@@ -11,17 +12,20 @@ export function findUnknownPlaceholders(body: string): string[] {
 export interface TemplateVars {
   fullName: string; amount: number; totalThisMonth: number; currency: string;
   paymentDate: string; churchName: string;
+  /** Tithe month(s) the payment is for (YYYY-MM keys). Defaults to the payment date's month. */
+  titheMonths?: string[];
 }
 
 export function renderTemplate(body: string, v: TemplateVars): string {
+  const months = v.titheMonths?.length ? v.titheMonths : [v.paymentDate.slice(0, 7)];
   const map: Record<string, string> = {
     name: v.fullName,
     firstName: v.fullName.trim().split(/\s+/)[0] ?? "",
     amount: formatAmount(v.amount),
     currency: v.currency,
     date: formatDmy(v.paymentDate), // SMS shows day/month/year
-    month: monthName(v.paymentDate.slice(0, 7)),
-    year: v.paymentDate.slice(0, 4),
+    month: formatMonthList(months), // the tithe month(s), not the payment date
+    year: yearOfMonths(months),
     churchName: v.churchName,
     total_this_month: formatAmount(v.totalThisMonth),
   };

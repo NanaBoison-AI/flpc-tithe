@@ -10,6 +10,7 @@ Open the app, enter your email and password, and tap **Sign in**. Forgot your pa
 1. Tap **Record**.
 2. **Member:** type a name, phone number or member number and tap the right person. If they are not in the list, tap **＋ Add “…” as a new member**, fill in the name and phone (member number is optional), and tap **Add & select**. They are saved as a member and selected for this tithe. Duplicate phone numbers or member numbers are rejected.
 3. **Amount** (in cedis), **Payment date** (today by default; change it for back-dated entries; future dates aren't allowed), **Method** and optionally a **Reference** or **Note**.
+   - **Tithe month(s)** (required): the month this payment is *for*. It starts as the payment date's month. If the payment is for another month (for example, paid in January for December), or for several months, tap the months to select or unselect them. Use the arrows to move between years. Selected months show as tags above the grid; tap a tag to remove it. At least one month must stay selected.
 4. Tap **Save & send SMS**. The member gets an SMS, and the entry appears under *Today's entries* with an SMS badge.
    - Tick **Don't send SMS (you can send it later)** to save without messaging the member. Later, tap **Send SMS** next to that entry (on the Record screen for today's entries, or on **Records** for any date). The message uses the month's template for the payment date, and the member's monthly total at the time you send.
    - A yellow warning means this member already has the same amount on the same date. You can still save it if it's genuine.
@@ -41,7 +42,7 @@ Finance accounts can do everything on the Record, Records and Members screens th
 
 **Changing the monthly SMS message** (administrators and finance):
 1. Open **SMS templates** and choose the month (or tap *Edit default template* for the message used when a month has none).
-2. Type the message. Tap the placeholders to insert them: `{name}`, `{firstName}`, `{amount}`, `{currency}`, `{date}`, `{month}`, `{year}`, `{churchName}`, `{total_this_month}` (the member's total for the month including this payment).
+2. Type the message. Tap the placeholders to insert them: `{name}`, `{firstName}`, `{amount}`, `{currency}`, `{date}`, `{month}` (the tithe month(s) of the payment, e.g. March, or January, February and March), `{year}` (the year of the tithe month), `{churchName}`, `{total_this_month}` (the member's total for the month including this payment).
 3. Check the preview and the character counter. One SMS is 160 characters (70 if the message contains special characters). Longer messages cost more credits.
 4. Tap **Save template**. Unknown placeholders are rejected.
 
